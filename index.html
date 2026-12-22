@@ -1,366 +1,42 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Labo réalité mixte</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Atelier VR</title>
 <style>
-:root{--ink:#eef1ff;--muted:#a9b1d6;--accent:#ffcc00}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
-  background:radial-gradient(120% 90% at 70% 30%,#1d2858 0%,#0b1020 62%);
-  font:16px/1.5 "Space Grotesk",system-ui,sans-serif}
-canvas{position:fixed;inset:0;display:block}
-#ui{position:fixed;left:max(4vw,16px);bottom:max(4vh,16px);right:16px;max-width:460px;max-height:calc(100% - 32px);overflow:auto;
-  padding:24px;border-radius:18px;background:rgba(11,16,32,.74);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08)}
-h1{margin:0 0 4px;font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:600}
-.sub{margin:0 0 16px;color:var(--muted)}
-ol{margin:0 0 18px;padding-left:20px}
-li{margin:4px 0}
-button{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--accent);color:#151515;
-  font:600 18px/1 "Space Grotesk",system-ui,sans-serif;cursor:pointer}
-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-button:disabled{background:#323a62;color:var(--muted);cursor:default}
-#status{margin:12px 0 0;font-size:14px;color:var(--muted);min-height:1.5em}
+@font-face{font-family:"Space Grotesk";src:url(polices/space-grotesk-latin-400-normal.woff2);font-weight:400}@font-face{font-family:"Space Grotesk";src:url(polices/space-grotesk-latin-600-normal.woff2);font-weight:600}
+:root{--a:#27e6ff;--f:rgba(10,13,22,.86);--t:#eef3fa;--g:#a3b0c2}:root[data-monde=chalet]{--f:rgba(30,20,14,.88)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0a14;color:var(--t);font:16px/1.5 "Space Grotesk",system-ui,sans-serif}
+#vue canvas{position:fixed;inset:0;display:block;touch-action:none;outline:0}
+#accueil{position:fixed;left:max(2vw,14px);top:max(2vh,14px);bottom:max(2vh,14px);width:min(390px,calc(100vw - 28px));overflow:auto;padding:24px;border-radius:20px;background:var(--f);scrollbar-width:thin}
+h1{margin:0 0 6px;font-size:36px;line-height:1.05;font-weight:600}h2{margin:26px 0 8px;font-size:17px;font-weight:600}p{margin:0 0 10px}.gris,small{color:var(--g);font-size:14px}
+button,.fichier{font:600 16px/1.2 "Space Grotesk",system-ui,sans-serif;color:var(--t);background:rgba(255,255,255,.10);border:0;border-radius:12px;min-height:46px;padding:11px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:hover,.fichier:hover{background:rgba(255,255,255,.18)}button:focus-visible,.fichier:focus-within{outline:3px solid #fff;outline-offset:2px}button:disabled{color:var(--g);cursor:default}
+#entrer{width:100%;min-height:58px;font-size:19px;background:var(--a);color:#0b0a14;margin-top:10px}#entrer:disabled{background:rgba(255,255,255,.12);color:var(--g)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--a)}.large{width:100%}
+ul{list-style:none;margin:0 0 10px;padding:0}li{display:flex;align-items:center;justify-content:space-between;gap:8px}.lien{background:none;padding:8px 0;min-height:40px;font-weight:400;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere;text-align:left}.lien:hover{background:none;color:var(--a)}.mini{min-height:34px;padding:5px 11px;font-size:13px;font-weight:400}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#saisie{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;border:0;font-size:16px}
+#masquer{position:fixed;right:16px;top:16px;background:var(--f)}.nu #accueil,.xr #accueil,.xr #masquer{display:none}
+#voile{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);min-width:260px;padding:14px 18px;border-radius:14px;background:var(--f)}#voile div{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}#voile-b{display:block;height:100%;width:0;background:var(--a);transition:width .2s}[hidden]{display:none!important}
+#note{position:fixed;left:50%;top:18px;transform:translateX(-50%);max-width:min(560px,90vw);padding:12px 18px;border-radius:14px;background:#fff;color:#14121c}
 </style>
-<script type="importmap">
-{"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-}}
-</script>
 </head>
 <body>
-<div id="ui">
-  <h1>Labo réalité mixte</h1>
-  <p class="sub">Test n°1 : surfaces, formes et suivi des mains sur Quest 3.</p>
-  <ol>
-    <li>Regarde une table ou le sol : un anneau blanc apparaît dessus.</li>
-    <li>Pince le pouce et l'index (ou appuie sur la gâchette) pour poser une forme.</li>
-    <li>Touche une forme du bout de l'index : elle saute et change de couleur.</li>
-    <li>Touche la boule rouge (ou le bouton grip) pour tout effacer.</li>
-  </ol>
-  <button id="enter" disabled>Vérification…</button>
-  <p id="status" role="status"></p>
-</div>
-
-<script type="module">
-import * as THREE from 'three';
-import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
-import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
-
-const btn = document.getElementById('enter');
-const statusEl = document.getElementById('status');
-const setStatus = (t) => { statusEl.textContent = t; };
-const setBtn = (on, label) => { btn.disabled = !on; btn.textContent = label; };
-
-// ---------- Scène ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0x000000, 0);
-renderer.xr.enabled = true;
-renderer.xr.setReferenceSpaceType('local');
-document.body.prepend(renderer.domElement);
-
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 50);
-camera.position.set(0.12, 0, 0.9);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(1, 2, 1);
-scene.add(sun);
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-// ---------- Formes ----------
-const COLORS = [0xffcc00, 0xff5c8a, 0x4cc9f0, 0x7ae582, 0xb388ff, 0xff8c42];
-const GEOS = [
-  new THREE.IcosahedronGeometry(0.045, 0),
-  new THREE.TorusKnotGeometry(0.03, 0.011, 80, 12),
-  new THREE.BoxGeometry(0.06, 0.06, 0.06),
-  new THREE.OctahedronGeometry(0.05, 0),
-  new THREE.TorusGeometry(0.035, 0.013, 16, 40),
-];
-const MAX_OBJECTS = 30;
-const objects = [];
-
-function makeObject(pos) {
-  const ci = Math.floor(Math.random() * COLORS.length);
-  const mat = new THREE.MeshStandardMaterial({ color: COLORS[ci], roughness: 0.35, metalness: 0.1, flatShading: true });
-  const m = new THREE.Mesh(GEOS[Math.floor(Math.random() * GEOS.length)], mat);
-  m.position.copy(pos);
-  m.scale.setScalar(0.001);
-  m.userData = { base: pos.clone(), ci, phase: Math.random() * 6.28, spin: 0.4 + Math.random() * 0.8, bounce: 0, cool: 0, born: 0 };
-  scene.add(m);
-  objects.push(m);
-  if (objects.length > MAX_OBJECTS) removeObject(objects.shift());
-}
-function removeObject(o) { scene.remove(o); o.material.dispose(); }
-function clearObjects() { objects.forEach(removeObject); objects.length = 0; }
-function addDemo() {
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    makeObject(new THREE.Vector3(Math.cos(a) * 0.22, Math.sin(a) * 0.12, -0.1));
-  }
-}
-const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2; };
-
-// ---------- Son ----------
-let audio = null;
-function blip(f) {
-  if (!audio) return;
-  const o = audio.createOscillator(), g = audio.createGain(), now = audio.currentTime;
-  o.type = 'sine'; o.frequency.value = f;
-  g.gain.setValueAtTime(0.0001, now);
-  g.gain.exponentialRampToValueAtTime(0.25, now + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-  o.connect(g).connect(audio.destination);
-  o.start(now); o.stop(now + 0.2);
-}
-
-// ---------- Panneaux de texte ----------
-function textPlane(lines, w, h, opts = {}) {
-  const c = document.createElement('canvas');
-  c.width = 1024; c.height = Math.round(1024 * h / w);
-  const g = c.getContext('2d');
-  g.fillStyle = opts.bg || 'rgba(11,16,32,0.88)';
-  g.beginPath(); g.roundRect(0, 0, c.width, c.height, 48); g.fill();
-  let y = 90;
-  lines.forEach((l, i) => {
-    g.fillStyle = i === 0 ? '#ffcc00' : '#eef1ff';
-    g.font = i === 0 ? '600 68px "Space Grotesk", sans-serif' : '400 44px "Space Grotesk", sans-serif';
-    g.fillText(l, 56, y);
-    y += i === 0 ? 96 : 66;
-  });
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-}
-
-const panel = textPlane([
-  'Labo réalité mixte',
-  '1. Regarde une surface : un anneau apparaît',
-  '2. Pince (ou gâchette) pour poser une forme',
-  '3. Touche une forme du bout de l\'index',
-  '4. Boule rouge ou bouton grip : tout effacer',
-], 0.42, 0.24);
-panel.visible = false;
-scene.add(panel);
-
-const clearBtn = new THREE.Group();
-const clearBall = new THREE.Mesh(new THREE.SphereGeometry(0.03, 32, 16), new THREE.MeshStandardMaterial({ color: 0xff3b3b, roughness: 0.3 }));
-const clearLabel = textPlane(['Effacer'], 0.12, 0.045, { bg: 'rgba(11,16,32,0.8)' });
-clearLabel.position.y = -0.06;
-clearBtn.add(clearBall, clearLabel);
-clearBtn.userData.cool = 0;
-clearBtn.visible = false;
-scene.add(clearBtn);
-
-function layoutPanels() {
-  const xc = renderer.xr.getCamera();
-  const head = xc.getWorldPosition(new THREE.Vector3());
-  const dir = xc.getWorldDirection(new THREE.Vector3()); dir.y = 0;
-  if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1);
-  dir.normalize();
-  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-  panel.position.copy(head).addScaledVector(dir, 0.75).addScaledVector(right, -0.12);
-  panel.position.y = head.y - 0.05;
-  panel.lookAt(head.x, panel.position.y, head.z);
-  clearBtn.position.copy(head).addScaledVector(dir, 0.55).addScaledVector(right, 0.25);
-  clearBtn.position.y = head.y - 0.25;
-  clearBtn.lookAt(head.x, clearBtn.position.y, head.z);
-  panel.visible = clearBtn.visible = true;
-}
-
-// ---------- Réticule (détection des surfaces) ----------
-const reticle = new THREE.Mesh(
-  new THREE.RingGeometry(0.035, 0.045, 40).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })
-);
-reticle.matrixAutoUpdate = false;
-reticle.visible = false;
-scene.add(reticle);
-
-// ---------- Manettes et mains ----------
-const handFactory = new XRHandModelFactory();
-const ctrlFactory = new XRControllerModelFactory();
-const pokers = [];
-
-function onSelect(e) {
-  if (!renderer.xr.isPresenting) return;
-  const p = new THREE.Vector3();
-  if (reticle.visible) {
-    p.setFromMatrixPosition(reticle.matrix);
-    p.y += 0.05;
-  } else {
-    const c = e.target;
-    c.getWorldPosition(p);
-    const d = new THREE.Vector3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion()));
-    p.addScaledVector(d, 0.35);
-  }
-  makeObject(p);
-  blip(520 + Math.random() * 300);
-}
-
-for (let i = 0; i < 2; i++) {
-  const ctrl = renderer.xr.getController(i);
-  ctrl.addEventListener('select', onSelect);
-  ctrl.addEventListener('squeeze', () => { clearObjects(); blip(180); });
-  ctrl.addEventListener('connected', (e) => {
-    if (e.data.hand || ctrl.userData.line) return;
-    const line = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -0.3)]),
-      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })
-    );
-    ctrl.add(line);
-    ctrl.userData.line = line;
-  });
-  ctrl.addEventListener('disconnected', () => {
-    if (ctrl.userData.line) { ctrl.remove(ctrl.userData.line); ctrl.userData.line = null; }
-  });
-  scene.add(ctrl);
-
-  const grip = renderer.xr.getControllerGrip(i);
-  grip.add(ctrlFactory.createControllerModel(grip));
-  scene.add(grip);
-
-  const hand = renderer.xr.getHand(i);
-  hand.add(handFactory.createHandModel(hand, 'spheres'));
-  scene.add(hand);
-
-  pokers.push({ grip, hand });
-}
-
-// ---------- Session XR ----------
-let hitSource = null;
-let layoutFrames = 0;
-
-renderer.xr.addEventListener('sessionstart', async () => {
-  clearObjects();
-  layoutFrames = 0;
-  const session = renderer.xr.getSession();
-  try {
-    const viewer = await session.requestReferenceSpace('viewer');
-    hitSource = await session.requestHitTestSource({ space: viewer });
-  } catch (err) {
-    hitSource = null; // sans détection de surface, les formes apparaissent devant la main
-  }
-});
-
-renderer.xr.addEventListener('sessionend', () => {
-  hitSource = null;
-  reticle.visible = panel.visible = clearBtn.visible = false;
-  clearObjects();
-  addDemo();
-  setStatus('Session terminée. Tu peux relancer quand tu veux.');
-});
-
-btn.addEventListener('click', async () => {
-  try {
-    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-    audio.resume && audio.resume();
-  } catch (e) { audio = null; }
-  try {
-    const session = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['local'],
-      optionalFeatures: ['hit-test', 'hand-tracking', 'local-floor'],
-    });
-    await renderer.xr.setSession(session);
-  } catch (err) {
-    setStatus('Impossible de démarrer : ' + err.message);
-  }
-});
-
-// ---------- Boucle ----------
-const clock = new THREE.Clock();
-const tmp = new THREE.Vector3();
-
-renderer.setAnimationLoop((t, frame) => {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const time = clock.elapsedTime;
-  const presenting = renderer.xr.isPresenting;
-
-  if (frame && hitSource) {
-    const hits = frame.getHitTestResults(hitSource);
-    const pose = hits.length ? hits[0].getPose(renderer.xr.getReferenceSpace()) : null;
-    reticle.visible = !!pose;
-    if (pose) reticle.matrix.fromArray(pose.transform.matrix);
-  }
-
-  if (presenting && layoutFrames < 4 && ++layoutFrames === 4) layoutPanels();
-
-  const tips = [];
-  if (presenting) {
-    for (const { grip, hand } of pokers) {
-      const j = hand.joints && hand.joints['index-finger-tip'];
-      if (j && j.visible) tips.push(j.getWorldPosition(new THREE.Vector3()));
-      else if (grip.visible) tips.push(grip.getWorldPosition(new THREE.Vector3()));
-    }
-  }
-
-  for (const o of objects) {
-    const u = o.userData;
-    u.born = Math.min(1, u.born + dt * 3);
-    o.scale.setScalar(Math.max(0.001, easeOutBack(u.born)));
-    u.cool = Math.max(0, u.cool - dt);
-    for (const p of tips) {
-      if (u.cool === 0 && p.distanceTo(o.position) < 0.06) {
-        u.bounce = 1; u.cool = 0.5;
-        u.ci = (u.ci + 1) % COLORS.length;
-        o.material.color.setHex(COLORS[u.ci]);
-        blip(300 + u.ci * 90);
-      }
-    }
-    u.bounce = Math.max(0, u.bounce - dt * 1.8);
-    o.position.y = u.base.y + Math.sin(time * 1.6 + u.phase) * 0.008 + Math.sin(u.bounce * Math.PI) * 0.12;
-    o.rotation.y += u.spin * dt * (1 + u.bounce * 6);
-    o.rotation.x += u.spin * dt * 0.5;
-  }
-
-  if (clearBtn.visible) {
-    clearBtn.userData.cool = Math.max(0, clearBtn.userData.cool - dt);
-    const bp = clearBall.getWorldPosition(tmp);
-    for (const p of tips) {
-      if (clearBtn.userData.cool === 0 && p.distanceTo(bp) < 0.05) {
-        clearObjects(); clearBtn.userData.cool = 1; blip(180);
-      }
-    }
-    clearBall.scale.setScalar(1 + Math.sin(time * 3) * 0.04);
-  }
-
-  renderer.render(scene, camera);
-});
-
-// ---------- Vérifications au chargement ----------
-addDemo();
-(async () => {
-  if (!window.isSecureContext) {
-    setBtn(false, 'HTTPS requis');
-    setStatus('La réalité mixte ne marche que sur une adresse en https:// (ou localhost).');
-    return;
-  }
-  if (!('xr' in navigator)) {
-    setBtn(false, 'WebXR absent');
-    setStatus('Ce navigateur ne gère pas WebXR. Ouvre la page dans le navigateur du Quest 3.');
-    return;
-  }
-  let ok = false;
-  try { ok = await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { ok = false; }
-  if (ok) {
-    setBtn(true, 'Entrer en réalité mixte');
-    setStatus('Prêt. Clique pour lancer.');
-  } else {
-    setBtn(false, 'Réalité mixte indisponible ici');
-    setStatus('Normal sur un PC. Sur le Quest 3, ouvre cette même adresse dans le navigateur du casque.');
-  }
-})();
-</script>
+<div id="vue"></div>
+<main id="accueil">
+<h1>Atelier VR</h1>
+<p class="gris">Regarde autour avec la souris, attrape une pièce de Zeus, puis passe dans le casque.</p>
+<button id="entrer" disabled>Vérification</button><p id="aide-casque" class="gris" style="margin-top:8px"></p>
+<h2>Décor</h2><div class="duo"><button data-monde-b="atelier">Atelier cyberpunk</button><button data-monde-b="chalet">Chalet de nuit</button></div>
+<h2>Modèles 3D</h2><p class="gris">Ouvert : <span id="modele-nom">Zeus</span></p><ul id="modeles"></ul>
+<label class="fichier large">Ajouter un modèle<input type="file" id="fichiers" multiple accept=".glb,.gltf,.bin,.obj,.mtl,.fbx,.stl,image/*"></label>
+<p class="gris" style="margin-top:8px">.glb, .gltf, .obj, .fbx ou .stl. Pour un export Roblox, sélectionne tous les fichiers ensemble. Rien n’est envoyé sur Internet.</p>
+<section id="bloc-ecrans"><h2>Fenêtres du PC</h2><button id="fenetre" class="large">Ajouter une fenêtre ici</button><button id="envoyer" class="large" style="margin-top:10px" hidden>Envoyer une fenêtre au casque</button><p id="etat-envoi" class="gris" style="margin-top:8px"></p><p class="gris">Choisis claude.ai pour avoir toutes tes discussions devant toi.</p></section>
+<h2>JARVIS</h2><p id="pont" class="gris"></p><p id="adresse"></p>
+<h2>Commandes dans le casque</h2><p class="gris">Gâchette ou pincement : attraper une pièce, toucher un bouton. Poignée : déplacer tout le modèle, avec les deux mains pour l’agrandir. Bouton A ou X : afficher ou cacher les panneaux. Joystick gauche : avancer. Joystick droit : tourner.</p>
+<p><a href="credits.html" style="color:var(--g)">Crédits et licences</a></p>
+</main>
+<button id="masquer">Masquer le menu</button><div id="voile"><span id="voile-txt">Chargement</span><div><span id="voile-b"></span></div></div><div id="note" role="status" hidden></div>
+<textarea id="saisie" aria-label="Message à JARVIS" autocomplete="off"></textarea>
+<script type="module" src="app.js"></script>
 </body>
 </html>

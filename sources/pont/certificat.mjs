@@ -1,0 +1,10 @@
+// Fabrique un certificat HTTPS local (X.509 v3, ECDSA P-256), sans outil externe.
+import crypto from 'node:crypto';
+const L = n => n < 128 ? Buffer.from([n]) : n < 256 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 255]); const T = (t, ...c) => { const b = Buffer.concat(c); return Buffer.concat([Buffer.from([t]), L(b.length), b]); };
+const SEQ = (...c) => T(0x30, ...c), SET = (...c) => T(0x31, ...c), INT = b => T(2, b[0] & 0x80 ? Buffer.concat([Buffer.from([0]), b]) : b), OID = s => { const p = s.split('.').map(Number), o = [p[0] * 40 + p[1]]; for (const n of p.slice(2)) { const q = [n & 127]; let m = n >> 7; while (m) { q.unshift(m & 127 | 128); m >>= 7; } o.push(...q); } return T(6, Buffer.from(o)); }, BITS = b => T(3, Buffer.from([0]), b), OCT = b => T(4, b), UTC = d => T(0x17, Buffer.from(d.toISOString().replace(/[-:T]/g, '').slice(2, 14) + 'Z')), VRAI = Buffer.from([1, 1, 255]);
+export function certificat(ips) {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }), spki = publicKey.export({ type: 'spki', format: 'der' }), algo = SEQ(OID('1.2.840.10045.4.3.2')), nom = SEQ(SET(SEQ(OID('2.5.4.3'), T(0x0c, Buffer.from('Atelier VR (local)'))))), deb = new Date(Date.now() - 864e5), fin = new Date(Date.now() + 800 * 864e5);
+  const san = SEQ(T(0x82, Buffer.from('localhost')), ...ips.map(i => T(0x87, Buffer.from(i.split('.').map(Number))))), ext = T(0xa3, SEQ(SEQ(OID('2.5.29.17'), OCT(san)), SEQ(OID('2.5.29.19'), VRAI, OCT(SEQ())), SEQ(OID('2.5.29.37'), OCT(SEQ(OID('1.3.6.1.5.5.7.3.1'))))));
+  const tbs = SEQ(T(0xa0, INT(Buffer.from([2]))), INT(crypto.randomBytes(15)), algo, nom, SEQ(UTC(deb), UTC(fin)), nom, spki, ext), der = SEQ(tbs, algo, BITS(crypto.sign('sha256', tbs, privateKey)));
+  return { cle: privateKey.export({ type: 'pkcs8', format: 'pem' }), cert: '-----BEGIN CERTIFICATE-----\n' + der.toString('base64').match(/.{1,64}/g).join('\n') + '\n-----END CERTIFICATE-----\n', ips, fin: fin.getTime() - 7 * 864e5 };
+}

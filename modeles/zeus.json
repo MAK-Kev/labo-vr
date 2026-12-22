@@ -1,0 +1,1413 @@
+{
+ "nom": "Zeus",
+ "pivots": {
+  "pan": [
+   0.0,
+   0.19,
+   0.058
+  ],
+  "tilt": [
+   0.0,
+   0.215,
+   0.058
+  ],
+  "oeil_droit": [
+   -0.029,
+   0.287,
+   0.114
+  ],
+  "oeil_gauche": [
+   0.029,
+   0.287,
+   0.114
+  ],
+  "paupiere": [
+   0.0,
+   0.287,
+   0.114
+  ],
+  "oreille_droite": [
+   -0.044,
+   0.335,
+   0.054
+  ],
+  "oreille_gauche": [
+   0.044,
+   0.335,
+   0.054
+  ],
+  "queue": [
+   0.0,
+   0.162,
+   -0.138
+  ],
+  "hanche_avant_droite": [
+   -0.043,
+   0.152,
+   0.032
+  ],
+  "genou_avant_droite": [
+   -0.062,
+   0.088,
+   0.027
+  ],
+  "hanche_avant_gauche": [
+   0.043,
+   0.152,
+   0.032
+  ],
+  "genou_avant_gauche": [
+   0.062,
+   0.088,
+   0.027
+  ],
+  "hanche_arriere_droite": [
+   -0.043,
+   0.152,
+   -0.088
+  ],
+  "genou_arriere_droite": [
+   -0.062,
+   0.088,
+   -0.097
+  ],
+  "hanche_arriere_gauche": [
+   0.043,
+   0.152,
+   -0.088
+  ],
+  "genou_arriere_gauche": [
+   0.062,
+   0.088,
+   -0.097
+  ]
+ },
+ "pieces": {
+  "plaque_ventre": {
+   "nom": "Plaque du ventre",
+   "groupe": "Structure",
+   "fonction": "Base du châssis : porte la batterie et les moteurs de hanche",
+   "ref": "PLA ou PETG imprimé, 4 mm",
+   "ec": [
+    0.0,
+    -0.046,
+    -0.02
+   ],
+   "etape": 2,
+   "dim": [
+    92,
+    4,
+    200
+   ],
+   "tris": 4736
+  },
+  "plaque_dos": {
+   "nom": "Plaque du dos",
+   "groupe": "Structure",
+   "fonction": "Ferme le châssis et porte le cerveau et le cou",
+   "ref": "PLA ou PETG imprimé, 4 mm",
+   "ec": [
+    0.0,
+    0.052,
+    -0.02
+   ],
+   "etape": 5,
+   "dim": [
+    92,
+    4,
+    200
+   ],
+   "tris": 4802
+  },
+  "colonnes": {
+   "nom": "Entretoises",
+   "groupe": "Structure",
+   "fonction": "Huit tubes légers qui relient les deux plaques",
+   "ref": "Tube carbone Ø6 mm, vis M3",
+   "ec": [
+    0.0,
+    0.006,
+    -0.02
+   ],
+   "etape": 4,
+   "dim": [
+    85,
+    58,
+    178
+   ],
+   "tris": 8992
+  },
+  "batterie": {
+   "nom": "Batterie",
+   "groupe": "Énergie",
+   "fonction": "Alimente les moteurs et le cerveau, au plus bas pour l’équilibre",
+   "ref": "2 × 18650 Li-ion en série (7,4 V)",
+   "ec": [
+    0.0,
+    -0.096,
+    -0.026
+   ],
+   "etape": 3,
+   "dim": [
+    76,
+    26,
+    47
+   ],
+   "tris": 4148
+  },
+  "bms": {
+   "nom": "Protection batterie (BMS)",
+   "groupe": "Énergie",
+   "fonction": "Coupe si la batterie se vide trop ou est en court-circuit",
+   "ref": "BMS 2S, 10 A",
+   "ec": [
+    0.0,
+    -0.096,
+    -0.084
+   ],
+   "etape": 3,
+   "dim": [
+    40,
+    16,
+    3
+   ],
+   "tris": 596
+  },
+  "regulateur": {
+   "nom": "Régulateur 5 V",
+   "groupe": "Énergie",
+   "fonction": "Transforme la tension de la batterie en 5 V stable",
+   "ref": "Convertisseur abaisseur 5 V, 5 A",
+   "ec": [
+    0.0,
+    -0.06,
+    -0.11
+   ],
+   "etape": 3,
+   "dim": [
+    45,
+    10,
+    21
+   ],
+   "tris": 3308
+  },
+  "raspberry_pi": {
+   "nom": "Raspberry Pi 5",
+   "groupe": "Cerveau",
+   "fonction": "Voit avec la caméra, reconnaît un visage et décide du comportement",
+   "ref": "85 × 56 mm",
+   "ec": [
+    0.0,
+    0.112,
+    -0.034
+   ],
+   "etape": 6,
+   "dim": [
+    57,
+    23,
+    87
+   ],
+   "tris": 5376
+  },
+  "esp32": {
+   "nom": "ESP32",
+   "groupe": "Cerveau",
+   "fonction": "Commande les moteurs en temps réel, même si le Raspberry Pi est occupé",
+   "ref": "ESP32 DevKit",
+   "ec": [
+    -0.128,
+    0.02,
+    -0.03
+   ],
+   "etape": 5,
+   "dim": [
+    57,
+    5,
+    28
+   ],
+   "tris": 2992
+  },
+  "pca9685": {
+   "nom": "Pilote 16 servos",
+   "groupe": "Cerveau",
+   "fonction": "Envoie un signal précis à chaque servo",
+   "ref": "PCA9685, bus I²C",
+   "ec": [
+    0.128,
+    0.02,
+    0.0
+   ],
+   "etape": 5,
+   "dim": [
+    62,
+    11,
+    25
+   ],
+   "tris": 5472
+  },
+  "haut_parleur": {
+   "nom": "Haut-parleur",
+   "groupe": "Sens",
+   "fonction": "Les petits cris et ronrons de Zeus",
+   "ref": "Ø40 mm, 3 W",
+   "ec": [
+    0.0,
+    -0.016,
+    0.104
+   ],
+   "etape": 5,
+   "dim": [
+    44,
+    42,
+    15
+   ],
+   "tris": 3660
+  },
+  "anneau_led": {
+   "nom": "Anneau lumineux",
+   "groupe": "Sens",
+   "fonction": "Une lueur douce sous le poitrail, au rythme de l'humeur",
+   "ref": "12 LED WS2812B",
+   "ec": [
+    0.0,
+    -0.066,
+    0.096
+   ],
+   "etape": 5,
+   "dim": [
+    37,
+    33,
+    19
+   ],
+   "tris": 2592
+  },
+  "servo_hanche_avant_droite": {
+   "nom": "Servo de hanche avant droite",
+   "groupe": "Mouvement",
+   "fonction": "Avance et recule la patte. Le plus sollicité : couple à vérifier avant l’achat",
+   "ref": "MG996R, engrenages métal",
+   "ec": [
+    -0.066,
+    -0.008,
+    0.04
+   ],
+   "etape": 4,
+   "dim": [
+    48,
+    24,
+    57
+   ],
+   "tris": 6098
+  },
+  "cuisse_avant_droite": {
+   "nom": "Cuisse avant droite",
+   "groupe": "Structure",
+   "fonction": "Relie la hanche au genou et porte le servo du genou",
+   "ref": "PETG imprimé",
+   "ec": [
+    -0.106,
+    -0.026,
+    0.046
+   ],
+   "etape": 2,
+   "joint": "hanche_avant_droite",
+   "dim": [
+    8,
+    88,
+    29
+   ],
+   "tris": 2048
+  },
+  "servo_genou_avant_droite": {
+   "nom": "Servo de genou avant droite",
+   "groupe": "Mouvement",
+   "fonction": "Plie la patte",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    -0.142,
+    -0.04,
+    0.05
+   ],
+   "etape": 2,
+   "joint": "hanche_avant_droite",
+   "dim": [
+    31,
+    33,
+    18
+   ],
+   "tris": 4568
+  },
+  "tibia_avant_droite": {
+   "nom": "Tibia avant droite",
+   "groupe": "Structure",
+   "fonction": "Bas de la patte, avec un coussinet antidérapant et un aimant pour le dock",
+   "ref": "PETG et TPU, aimant Ø12 × 4 mm",
+   "ec": [
+    -0.128,
+    -0.092,
+    0.058
+   ],
+   "etape": 2,
+   "joint": "genou_avant_droite",
+   "dim": [
+    40,
+    93,
+    36
+   ],
+   "tris": 2284
+  },
+  "servo_hanche_avant_gauche": {
+   "nom": "Servo de hanche avant gauche",
+   "groupe": "Mouvement",
+   "fonction": "Avance et recule la patte. Le plus sollicité : couple à vérifier avant l’achat",
+   "ref": "MG996R, engrenages métal",
+   "ec": [
+    0.066,
+    -0.008,
+    0.04
+   ],
+   "etape": 4,
+   "dim": [
+    48,
+    24,
+    57
+   ],
+   "tris": 6098
+  },
+  "cuisse_avant_gauche": {
+   "nom": "Cuisse avant gauche",
+   "groupe": "Structure",
+   "fonction": "Relie la hanche au genou et porte le servo du genou",
+   "ref": "PETG imprimé",
+   "ec": [
+    0.106,
+    -0.026,
+    0.046
+   ],
+   "etape": 2,
+   "joint": "hanche_avant_gauche",
+   "dim": [
+    8,
+    88,
+    29
+   ],
+   "tris": 2048
+  },
+  "servo_genou_avant_gauche": {
+   "nom": "Servo de genou avant gauche",
+   "groupe": "Mouvement",
+   "fonction": "Plie la patte",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    0.142,
+    -0.04,
+    0.05
+   ],
+   "etape": 2,
+   "joint": "hanche_avant_gauche",
+   "dim": [
+    31,
+    33,
+    18
+   ],
+   "tris": 4568
+  },
+  "tibia_avant_gauche": {
+   "nom": "Tibia avant gauche",
+   "groupe": "Structure",
+   "fonction": "Bas de la patte, avec un coussinet antidérapant et un aimant pour le dock",
+   "ref": "PETG et TPU, aimant Ø12 × 4 mm",
+   "ec": [
+    0.128,
+    -0.092,
+    0.058
+   ],
+   "etape": 2,
+   "joint": "genou_avant_gauche",
+   "dim": [
+    40,
+    93,
+    36
+   ],
+   "tris": 2284
+  },
+  "servo_hanche_arriere_droite": {
+   "nom": "Servo de hanche arrière droite",
+   "groupe": "Mouvement",
+   "fonction": "Avance et recule la patte. Le plus sollicité : couple à vérifier avant l’achat",
+   "ref": "MG996R, engrenages métal",
+   "ec": [
+    -0.066,
+    -0.008,
+    -0.04
+   ],
+   "etape": 4,
+   "dim": [
+    48,
+    24,
+    57
+   ],
+   "tris": 6098
+  },
+  "cuisse_arriere_droite": {
+   "nom": "Cuisse arrière droite",
+   "groupe": "Structure",
+   "fonction": "Relie la hanche au genou et porte le servo du genou",
+   "ref": "PETG imprimé",
+   "ec": [
+    -0.106,
+    -0.026,
+    -0.046
+   ],
+   "etape": 2,
+   "joint": "hanche_arriere_droite",
+   "dim": [
+    8,
+    88,
+    33
+   ],
+   "tris": 2042
+  },
+  "servo_genou_arriere_droite": {
+   "nom": "Servo de genou arrière droite",
+   "groupe": "Mouvement",
+   "fonction": "Plie la patte",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    -0.142,
+    -0.04,
+    -0.05
+   ],
+   "etape": 2,
+   "joint": "hanche_arriere_droite",
+   "dim": [
+    31,
+    33,
+    18
+   ],
+   "tris": 4568
+  },
+  "tibia_arriere_droite": {
+   "nom": "Tibia arrière droite",
+   "groupe": "Structure",
+   "fonction": "Bas de la patte, avec un coussinet antidérapant et un aimant pour le dock",
+   "ref": "PETG et TPU, aimant Ø12 × 4 mm",
+   "ec": [
+    -0.128,
+    -0.092,
+    -0.058
+   ],
+   "etape": 2,
+   "joint": "genou_arriere_droite",
+   "dim": [
+    40,
+    93,
+    38
+   ],
+   "tris": 2284
+  },
+  "servo_hanche_arriere_gauche": {
+   "nom": "Servo de hanche arrière gauche",
+   "groupe": "Mouvement",
+   "fonction": "Avance et recule la patte. Le plus sollicité : couple à vérifier avant l’achat",
+   "ref": "MG996R, engrenages métal",
+   "ec": [
+    0.066,
+    -0.008,
+    -0.04
+   ],
+   "etape": 4,
+   "dim": [
+    48,
+    24,
+    57
+   ],
+   "tris": 6098
+  },
+  "cuisse_arriere_gauche": {
+   "nom": "Cuisse arrière gauche",
+   "groupe": "Structure",
+   "fonction": "Relie la hanche au genou et porte le servo du genou",
+   "ref": "PETG imprimé",
+   "ec": [
+    0.106,
+    -0.026,
+    -0.046
+   ],
+   "etape": 2,
+   "joint": "hanche_arriere_gauche",
+   "dim": [
+    8,
+    88,
+    33
+   ],
+   "tris": 2042
+  },
+  "servo_genou_arriere_gauche": {
+   "nom": "Servo de genou arrière gauche",
+   "groupe": "Mouvement",
+   "fonction": "Plie la patte",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    0.142,
+    -0.04,
+    -0.05
+   ],
+   "etape": 2,
+   "joint": "hanche_arriere_gauche",
+   "dim": [
+    31,
+    33,
+    18
+   ],
+   "tris": 4568
+  },
+  "tibia_arriere_gauche": {
+   "nom": "Tibia arrière gauche",
+   "groupe": "Structure",
+   "fonction": "Bas de la patte, avec un coussinet antidérapant et un aimant pour le dock",
+   "ref": "PETG et TPU, aimant Ø12 × 4 mm",
+   "ec": [
+    0.128,
+    -0.092,
+    -0.058
+   ],
+   "etape": 2,
+   "joint": "genou_arriere_gauche",
+   "dim": [
+    40,
+    93,
+    38
+   ],
+   "tris": 2284
+  },
+  "servo_cou_rotation": {
+   "nom": "Servo du cou (rotation)",
+   "groupe": "Mouvement",
+   "fonction": "Tourne la tête à gauche et à droite",
+   "ref": "MG996R, engrenages métal",
+   "ec": [
+    0.0,
+    0.014,
+    0.048
+   ],
+   "etape": 7,
+   "dim": [
+    24,
+    48,
+    57
+   ],
+   "tris": 6098
+  },
+  "roulement": {
+   "nom": "Roulement du cou",
+   "groupe": "Structure",
+   "fonction": "Porte le poids de la tête pour soulager le servo",
+   "ref": "Roulement plat, Ø ext. 66 mm (à choisir)",
+   "ec": [
+    0.0,
+    0.062,
+    0.0
+   ],
+   "etape": 7,
+   "dim": [
+    66,
+    8,
+    66
+   ],
+   "tris": 6816
+  },
+  "fourche_cou": {
+   "nom": "Fourche du cou",
+   "groupe": "Structure",
+   "fonction": "Tourne avec le premier servo et porte l'axe d'inclinaison",
+   "ref": "PETG imprimé",
+   "ec": [
+    0.0,
+    0.084,
+    0.0
+   ],
+   "etape": 8,
+   "joint": "pan",
+   "dim": [
+    60,
+    36,
+    60
+   ],
+   "tris": 3360
+  },
+  "servo_cou_inclinaison": {
+   "nom": "Servo du cou (inclinaison)",
+   "groupe": "Mouvement",
+   "fonction": "Penche la tête vers le haut et vers le bas",
+   "ref": "MG996R, engrenages métal",
+   "ec": [
+    0.0,
+    0.092,
+    -0.07
+   ],
+   "etape": 8,
+   "joint": "pan",
+   "dim": [
+    47,
+    57,
+    24
+   ],
+   "tris": 6098
+  },
+  "plaque_tete": {
+   "nom": "Plaque de tête",
+   "groupe": "Structure",
+   "fonction": "Base de la tête, fixée sur le servo d’inclinaison",
+   "ref": "PLA imprimé",
+   "ec": [
+    0.0,
+    0.118,
+    0.0
+   ],
+   "etape": 9,
+   "joint": "tilt",
+   "dim": [
+    100,
+    29,
+    80
+   ],
+   "tris": 3486
+  },
+  "cage_tete": {
+   "nom": "Cage de la tête",
+   "groupe": "Structure",
+   "fonction": "Arceaux légers qui donnent la forme et tiennent la coque",
+   "ref": "PLA imprimé, tubes Ø5 mm",
+   "ec": [
+    0.0,
+    0.176,
+    -0.062
+   ],
+   "etape": 9,
+   "joint": "tilt",
+   "dim": [
+    142,
+    113,
+    117
+   ],
+   "tris": 8912
+  },
+  "oeil_droit": {
+   "nom": "Œil droit",
+   "groupe": "Regard",
+   "fonction": "Bouge toujours avant la tête : c’est ce qui donne l’impression de vie",
+   "ref": "Globe Ø34 mm, monté sur rotule",
+   "ec": [
+    -0.026,
+    0.128,
+    0.12
+   ],
+   "etape": 10,
+   "joint": "oeil",
+   "dim": [
+    34,
+    34,
+    45
+   ],
+   "tris": 4940
+  },
+  "oeil_gauche": {
+   "nom": "Œil gauche",
+   "groupe": "Regard",
+   "fonction": "Bouge toujours avant la tête : c’est ce qui donne l’impression de vie",
+   "ref": "Globe Ø34 mm, monté sur rotule",
+   "ec": [
+    0.026,
+    0.128,
+    0.12
+   ],
+   "etape": 10,
+   "joint": "oeil",
+   "dim": [
+    34,
+    34,
+    45
+   ],
+   "tris": 4940
+  },
+  "paupieres_haut": {
+   "nom": "Paupières du haut",
+   "groupe": "Regard",
+   "fonction": "Clignent toutes les 3 à 8 secondes, plus lentement quand Zeus est fatigué",
+   "ref": "Résine ou PLA fin",
+   "ec": [
+    0.0,
+    0.16,
+    0.084
+   ],
+   "etape": 10,
+   "joint": "paupiere_h",
+   "dim": [
+    99,
+    20,
+    18
+   ],
+   "tris": 4104
+  },
+  "paupieres_bas": {
+   "nom": "Paupières du bas",
+   "groupe": "Regard",
+   "fonction": "Remontent légèrement quand Zeus est content",
+   "ref": "Résine ou PLA fin",
+   "ec": [
+    0.0,
+    0.1,
+    0.084
+   ],
+   "etape": 10,
+   "joint": "paupiere_b",
+   "dim": [
+    99,
+    20,
+    14
+   ],
+   "tris": 4104
+  },
+  "support_yeux": {
+   "nom": "Support des yeux",
+   "groupe": "Regard",
+   "fonction": "Relie les deux yeux pour qu’ils regardent au même endroit",
+   "ref": "PLA imprimé, tiges acier Ø2 mm",
+   "ec": [
+    0.0,
+    0.13,
+    0.046
+   ],
+   "etape": 10,
+   "joint": "tilt",
+   "dim": [
+    87,
+    45,
+    36
+   ],
+   "tris": 1660
+  },
+  "servo_yeux_h": {
+   "nom": "Servo des yeux (gauche-droite)",
+   "groupe": "Mouvement",
+   "fonction": "Déplace le regard sur les côtés",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    0.044,
+    0.128,
+    -0.01
+   ],
+   "etape": 10,
+   "joint": "tilt",
+   "dim": [
+    37,
+    34,
+    18
+   ],
+   "tris": 5270
+  },
+  "servo_yeux_v": {
+   "nom": "Servo des yeux (haut-bas)",
+   "groupe": "Mouvement",
+   "fonction": "Lève et baisse le regard",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    -0.052,
+    0.126,
+    -0.01
+   ],
+   "etape": 10,
+   "joint": "tilt",
+   "dim": [
+    34,
+    37,
+    18
+   ],
+   "tris": 5270
+  },
+  "servo_paupieres": {
+   "nom": "Servo des paupières",
+   "groupe": "Mouvement",
+   "fonction": "Ferme et ouvre les paupières",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    0.0,
+    0.16,
+    -0.03
+   ],
+   "etape": 10,
+   "joint": "tilt",
+   "dim": [
+    37,
+    18,
+    34
+   ],
+   "tris": 5270
+  },
+  "camera": {
+   "nom": "Caméra",
+   "groupe": "Sens",
+   "fonction": "Repère et suit un visage",
+   "ref": "Raspberry Pi Camera Module 3",
+   "ec": [
+    0.0,
+    0.188,
+    0.096
+   ],
+   "etape": 10,
+   "joint": "tilt",
+   "dim": [
+    25,
+    23,
+    13
+   ],
+   "tris": 3164
+  },
+  "micro_droit": {
+   "nom": "Micro droit",
+   "groupe": "Sens",
+   "fonction": "Avec l’autre micro, permet de savoir d’où vient un son",
+   "ref": "INMP441, bus I²S",
+   "ec": [
+    -0.078,
+    0.14,
+    0.01
+   ],
+   "etape": 9,
+   "joint": "tilt",
+   "dim": [
+    9,
+    14,
+    14
+   ],
+   "tris": 644
+  },
+  "micro_gauche": {
+   "nom": "Micro gauche",
+   "groupe": "Sens",
+   "fonction": "Avec l’autre micro, permet de savoir d’où vient un son",
+   "ref": "INMP441, bus I²S",
+   "ec": [
+    0.078,
+    0.14,
+    0.01
+   ],
+   "etape": 9,
+   "joint": "tilt",
+   "dim": [
+    9,
+    14,
+    14
+   ],
+   "tris": 644
+  },
+  "servo_oreille_droite": {
+   "nom": "Servo de l’oreille droite",
+   "groupe": "Mouvement",
+   "fonction": "Oriente l’oreille selon les bruits et l’humeur",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    -0.064,
+    0.168,
+    -0.034
+   ],
+   "etape": 9,
+   "joint": "tilt",
+   "dim": [
+    37,
+    18,
+    34
+   ],
+   "tris": 5270
+  },
+  "armature_oreille_droite": {
+   "nom": "Armature de l’oreille droite",
+   "groupe": "Structure",
+   "fonction": "Cadre souple qui garde l’oreille tendue et très légère",
+   "ref": "Jonc carbone Ø3 mm",
+   "ec": [
+    -0.092,
+    0.214,
+    0.0
+   ],
+   "etape": 1.6,
+   "joint": "oreille_droite",
+   "dim": [
+    75,
+    91,
+    8
+   ],
+   "tris": 2300
+  },
+  "servo_oreille_gauche": {
+   "nom": "Servo de l’oreille gauche",
+   "groupe": "Mouvement",
+   "fonction": "Oriente l’oreille selon les bruits et l’humeur",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    0.064,
+    0.168,
+    -0.034
+   ],
+   "etape": 9,
+   "joint": "tilt",
+   "dim": [
+    37,
+    18,
+    34
+   ],
+   "tris": 5270
+  },
+  "armature_oreille_gauche": {
+   "nom": "Armature de l’oreille gauche",
+   "groupe": "Structure",
+   "fonction": "Cadre souple qui garde l’oreille tendue et très légère",
+   "ref": "Jonc carbone Ø3 mm",
+   "ec": [
+    0.092,
+    0.214,
+    0.0
+   ],
+   "etape": 1.6,
+   "joint": "oreille_gauche",
+   "dim": [
+    75,
+    91,
+    8
+   ],
+   "tris": 2300
+  },
+  "servo_queue": {
+   "nom": "Servo de la queue",
+   "groupe": "Mouvement",
+   "fonction": "Balance la queue, plus vite quand Zeus est content",
+   "ref": "MG90S, engrenages métal",
+   "ec": [
+    0.0,
+    0.02,
+    -0.096
+   ],
+   "etape": 4,
+   "joint": "",
+   "dim": [
+    37,
+    18,
+    34
+   ],
+   "tris": 5270
+  },
+  "vertebres_queue": {
+   "nom": "Vertèbres de la queue",
+   "groupe": "Structure",
+   "fonction": "Segments souples qui ondulent avec un seul moteur",
+   "ref": "PLA et TPU, câble acier Ø1 mm",
+   "ec": [
+    0.0,
+    0.06,
+    -0.13
+   ],
+   "etape": 1.7,
+   "joint": "queue",
+   "dim": [
+    19,
+    123,
+    64
+   ],
+   "tris": 7864
+  },
+  "dock_epaule": {
+   "nom": "Dock d’épaule",
+   "groupe": "Dock",
+   "fonction": "Zeus s’y couche : les aimants le tiennent et quatre contacts le rechargent par le ventre",
+   "ref": "PETG, mousse, contacts à ressort",
+   "ec": [
+    0.07,
+    0.0,
+    0.0
+   ],
+   "etape": 1.2,
+   "joint": "",
+   "dim": [
+    173,
+    76,
+    140
+   ],
+   "tris": 7528
+  },
+  "contacts_ventre": {
+   "nom": "Contacts de recharge",
+   "groupe": "Dock",
+   "fonction": "Se collent au dock d’épaule pour recharger la batterie",
+   "ref": "Aimants néodyme Ø14 mm, plaques laiton",
+   "ec": [
+    0.0,
+    -0.15,
+    -0.02
+   ],
+   "etape": 2,
+   "joint": "",
+   "dim": [
+    42,
+    4,
+    62
+   ],
+   "tris": 2572
+  },
+  "cablage": {
+   "nom": "Câblage",
+   "groupe": "Énergie",
+   "fonction": "Alimentation et signaux, à garder souple autour du cou",
+   "ref": "Fils silicone et connecteurs JST",
+   "ec": [
+    0.0,
+    0.084,
+    -0.012
+   ],
+   "etape": 5,
+   "joint": "",
+   "dim": [
+    95,
+    75,
+    166
+   ],
+   "tris": 7266
+  },
+  "dos": {
+   "groupe": "Extérieur",
+   "joint": "",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Dos",
+   "fonction": "S’ouvre pour accéder à l’électronique",
+   "ref": "Imprimé en TPU souple ou mousse, 3 mm",
+   "ec": [
+    0.0,
+    0.236,
+    -0.04
+   ],
+   "etape": 1,
+   "dim": [
+    144,
+    69,
+    246
+   ],
+   "tris": 16000
+  },
+  "ventre": {
+   "groupe": "Extérieur",
+   "joint": "",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Ventre",
+   "fonction": "Coque du dessous : tissu à poils courts sur une mousse fine",
+   "ref": "Imprimé en TPU souple ou mousse, 3 mm",
+   "ec": [
+    0.0,
+    -0.196,
+    -0.03
+   ],
+   "etape": 1,
+   "dim": [
+    144,
+    59,
+    242
+   ],
+   "tris": 16000
+  },
+  "tete_avant": {
+   "groupe": "Extérieur",
+   "joint": "tilt",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Visage",
+   "fonction": "Grand front, yeux bas et joues rondes : des proportions de bébé animal",
+   "ref": "Imprimé en TPU souple ou mousse, 3 mm",
+   "ec": [
+    0.0,
+    0.15,
+    0.23
+   ],
+   "etape": 1,
+   "dim": [
+    184,
+    144,
+    96
+   ],
+   "tris": 25604
+  },
+  "tete_arriere": {
+   "groupe": "Extérieur",
+   "joint": "tilt",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Arrière de la tête",
+   "fonction": "Zone tactile pour les caresses",
+   "ref": "Imprimé en TPU souple ou mousse, 3 mm",
+   "ec": [
+    0.0,
+    0.16,
+    -0.21
+   ],
+   "etape": 1,
+   "dim": [
+    182,
+    139,
+    83
+   ],
+   "tris": 16000
+  },
+  "oreille_droite": {
+   "groupe": "Extérieur",
+   "joint": "oreille_droite",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Oreille droite",
+   "fonction": "Très mobile : c’est ce qui exprime le plus l’humeur",
+   "ref": "Tissu fin sur armature",
+   "ec": [
+    -0.15,
+    0.236,
+    0.04
+   ],
+   "etape": 1,
+   "dim": [
+    82,
+    102,
+    18
+   ],
+   "tris": 13000
+  },
+  "oreille_gauche": {
+   "groupe": "Extérieur",
+   "joint": "oreille_gauche",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Oreille gauche",
+   "fonction": "Très mobile : c’est ce qui exprime le plus l’humeur",
+   "ref": "Tissu fin sur armature",
+   "ec": [
+    0.15,
+    0.236,
+    0.04
+   ],
+   "etape": 1,
+   "dim": [
+    82,
+    102,
+    18
+   ],
+   "tris": 12999
+  },
+  "collerette": {
+   "groupe": "Extérieur",
+   "joint": "",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Collerette",
+   "fonction": "Fourrure souple qui cache le cou et laisse la tête tourner",
+   "ref": "Fausse fourrure longue sur élastique",
+   "ec": [
+    0.0,
+    0.33,
+    0.06
+   ],
+   "etape": 0.8,
+   "dim": [
+    124,
+    55,
+    123
+   ],
+   "tris": 14000
+  },
+  "queue": {
+   "groupe": "Extérieur",
+   "joint": "queue",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Queue",
+   "fonction": "Contrepoids visuel, pointe claire",
+   "ref": "Fausse fourrure longue",
+   "ec": [
+    0.0,
+    0.09,
+    -0.23
+   ],
+   "etape": 1,
+   "dim": [
+    60,
+    163,
+    97
+   ],
+   "tris": 13000
+  },
+  "haut_patte_avant_droite": {
+   "groupe": "Extérieur",
+   "joint": "hanche_avant_droite",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Haut de patte avant droite",
+   "fonction": "Manchon de fourrure rembourré",
+   "ref": "Tissu et mousse",
+   "ec": [
+    -0.196,
+    -0.016,
+    0.066
+   ],
+   "etape": 1,
+   "dim": [
+    54,
+    113,
+    62
+   ],
+   "tris": 9000
+  },
+  "bas_patte_avant_droite": {
+   "groupe": "Extérieur",
+   "joint": "genou_avant_droite",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Bas de patte avant droite",
+   "fonction": "Chaussette souple, coussinets dessous",
+   "ref": "Tissu et mousse",
+   "ec": [
+    -0.186,
+    -0.118,
+    0.092
+   ],
+   "etape": 1,
+   "dim": [
+    48,
+    104,
+    72
+   ],
+   "tris": 9000
+  },
+  "haut_patte_avant_gauche": {
+   "groupe": "Extérieur",
+   "joint": "hanche_avant_gauche",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Haut de patte avant gauche",
+   "fonction": "Manchon de fourrure rembourré",
+   "ref": "Tissu et mousse",
+   "ec": [
+    0.196,
+    -0.016,
+    0.066
+   ],
+   "etape": 1,
+   "dim": [
+    54,
+    113,
+    62
+   ],
+   "tris": 9000
+  },
+  "bas_patte_avant_gauche": {
+   "groupe": "Extérieur",
+   "joint": "genou_avant_gauche",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Bas de patte avant gauche",
+   "fonction": "Chaussette souple, coussinets dessous",
+   "ref": "Tissu et mousse",
+   "ec": [
+    0.186,
+    -0.118,
+    0.092
+   ],
+   "etape": 1,
+   "dim": [
+    48,
+    104,
+    72
+   ],
+   "tris": 9000
+  },
+  "haut_patte_arriere_droite": {
+   "groupe": "Extérieur",
+   "joint": "hanche_arriere_droite",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Haut de patte arrière droite",
+   "fonction": "Manchon de fourrure rembourré",
+   "ref": "Tissu et mousse",
+   "ec": [
+    -0.196,
+    -0.016,
+    -0.066
+   ],
+   "etape": 1,
+   "dim": [
+    54,
+    113,
+    80
+   ],
+   "tris": 9000
+  },
+  "bas_patte_arriere_droite": {
+   "groupe": "Extérieur",
+   "joint": "genou_arriere_droite",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Bas de patte arrière droite",
+   "fonction": "Chaussette souple, coussinets dessous",
+   "ref": "Tissu et mousse",
+   "ec": [
+    -0.186,
+    -0.118,
+    -0.092
+   ],
+   "etape": 1,
+   "dim": [
+    48,
+    104,
+    74
+   ],
+   "tris": 9000
+  },
+  "haut_patte_arriere_gauche": {
+   "groupe": "Extérieur",
+   "joint": "hanche_arriere_gauche",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Haut de patte arrière gauche",
+   "fonction": "Manchon de fourrure rembourré",
+   "ref": "Tissu et mousse",
+   "ec": [
+    0.196,
+    -0.016,
+    -0.066
+   ],
+   "etape": 1,
+   "dim": [
+    54,
+    113,
+    80
+   ],
+   "tris": 9000
+  },
+  "bas_patte_arriere_gauche": {
+   "groupe": "Extérieur",
+   "joint": "genou_arriere_gauche",
+   "lisse": true,
+   "pelage": true,
+   "nom": "Bas de patte arrière gauche",
+   "fonction": "Chaussette souple, coussinets dessous",
+   "ref": "Tissu et mousse",
+   "ec": [
+    0.186,
+    -0.118,
+    -0.092
+   ],
+   "etape": 1,
+   "dim": [
+    48,
+    104,
+    74
+   ],
+   "tris": 9000
+  }
+ }
+}
