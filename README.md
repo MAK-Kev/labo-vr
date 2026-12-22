@@ -1,11 +1,11 @@
 # Atelier VR
 
 ## Lancer
-1. Double-clique sur **Demarrer.bat**. Une fenêtre noire s'ouvre, puis la page dans ton navigateur. Utilise **Chrome** ou **Edge**.
+1. Double-clique sur **Demarrer.bat**. Une fenêtre noire s'ouvre, puis la page dans ton navigateur. Elle s'ouvre dans **Chrome** ou **Edge** : Opera GX et Firefox ne gèrent pas le casque.
 2. **Casque relié au PC** : active Link dans le casque, puis clique sur « Entrer dans le casque » sur la page.
 3. **Casque sans fil** : ouvre dans le navigateur du casque l'adresse `https://192.168…:8443` affichée dans la fenêtre noire, puis tape le code. L'avertissement de sécurité est normal la première fois. Si Windows demande l'accès au réseau, accepte pour les réseaux **privés** seulement.
 
-Sans PC du tout : https://mak-kev.github.io/labo-vr/ (décors, Zeus et modèles, sans JARVIS complet).
+**Sans PC ni Link :** ouvre https://mak-kev.github.io/labo-vr/ dans le navigateur du casque. Décors, Zeus et modèles marchent, avec les mains ou les manettes. Les vraies réponses de JARVIS et les fenêtres du PC demandent le PC allumé (point 3).
 
 ## Avoir tout Claude dans l'atelier
 Sur la page, clique sur « Ajouter une fenêtre ici » et choisis la fenêtre où claude.ai est ouvert. Elle devient un grand écran dans l'atelier. Tu écris avec ton vrai clavier et tu retrouves toutes tes discussions. En sans-fil, utilise « Envoyer une fenêtre au casque ».

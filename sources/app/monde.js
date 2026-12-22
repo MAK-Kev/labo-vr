@@ -51,14 +51,20 @@ function patch(m, lm, w) {
 }
 const shVerre = (w, vue) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { t: U.t, k: U.pluie, vue: { value: vue }, env: { value: null }, dim: { value: new THREE.Vector2(w.fenetre[3], w.fenetre[4]) }, expo: { value: w.vueExpo } },
-  vertexShader: 'varying vec2 u;varying vec3 p;void main(){u=uv;vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
+  defines: Q.lod ? { LEGER: 1 } : {}, vertexShader: 'varying vec2 u;varying vec3 p;void main(){u=vec2(uv.x,1.-uv.y);vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
   fragmentShader: `varying vec2 u;varying vec3 p;uniform float t,k,expo;uniform sampler2D vue;uniform samplerCube env;uniform vec2 dim;${BRUIT}
   // gouttes : renvoie normale xy, masque
   vec3 coule(vec2 q,float s,float v){q*=s;vec2 g=vec2(q.x,q.y*.28);float c=floor(g.x);float o=h11(c*7.3);g.y+=t*v*(.55+.9*h11(c*3.1))*.13+o*11.;vec2 id=floor(g);vec2 f=fract(g)-.5;vec2 r=h22(id+c);
     if(r.x>k*.62)return vec3(0.);float y=fract(t*v*.07*(.4+r.y)+r.x);float yy=.42-.84*y;float wob=.18*sin(g.y*7.+r.y*6.)*.6;vec2 d=(f-vec2((r.y-.5)*.5+wob*.4,yy))*vec2(1.,3.6);float rr=.10+.10*r.y;float l=length(d);float m=smoothstep(rr,rr*.72,l);
     vec3 a=vec3(d/rr,1.)*m;float tr=smoothstep(.045,.0,abs(d.x))*step(yy,f.y)*smoothstep(.5,.0,f.y-yy);vec2 dq=vec2(d.x,(fract(f.y*16.+r.x)-.5)*.22);float pt=smoothstep(.045,.02,length(dq))*tr*2.;a+=vec3(dq*14.,1.)*clamp(pt,0.,1.)*(1.-m);return a;}
   vec3 fixe(vec2 q,float s){q*=s;vec2 id=floor(q),f=fract(q)-.5;vec2 r=h22(id);float n=h12(id+3.7);float vie=fract(t*.03*(.5+n)+n);float rr=(.06+.26*r.x*r.x)*smoothstep(0.,.15,vie)*smoothstep(1.,.75,vie);vec2 d=f-(r-.5)*.5;d*=1.+.35*vec2(vn(q*2.)-.5);float m=smoothstep(rr,rr*.7,length(d))*step(n,k*.85+.05);return vec3(d/max(rr,.02),1.)*m;}
-  void main(){vec2 q=u*dim;vec3 a=coule(q,8.,1.)+coule(q+3.7,13.,.7)*.9;vec3 b=fixe(q,26.)+fixe(q+1.3,48.)*.8;a+=b*(1.-clamp(a.z,0.,1.));float m=clamp(a.z,0.,1.);
+  void main(){vec2 q=u*dim;
+    #ifdef LEGER
+    vec3 a=coule(q,9.,1.),b=fixe(q,30.);
+    #else
+    vec3 a=coule(q,8.,1.)+coule(q+3.7,13.,.7)*.9;vec3 b=fixe(q,26.)+fixe(q+1.3,48.)*.8;
+    #endif
+    a+=b*(1.-clamp(a.z,0.,1.));float m=clamp(a.z,0.,1.);
     vec3 d=normalize(p-cameraPosition);vec3 dd=normalize(d+vec3(-a.x,-a.y*1.15,0.)*.62*m);float lon=atan(dd.x,-dd.z),lat=asin(clamp(dd.y,-1.,1.));vec2 w=vec2(lon/3.14159+.5,lat/1.5708+.5);
     vec3 c=texture2D(vue,clamp(w,.002,.998)).rgb*expo;c+=pow(clamp(dot(normalize(vec3(a.xy,1.2)),normalize(vec3(-.4,.7,.9))),0.,1.),24.)*.35*m;c*=1.-.35*smoothstep(.55,1.,length(a.xy))*m;
     float fr=pow(1.-abs(d.z),4.);vec3 rf=textureCube(env,vec3(-d.x,d.y,-d.z)*vec3(-1.,1.,-1.)).rgb*(.035+.35*fr);
@@ -85,7 +91,7 @@ export async function chargerMonde(nom, renderer, suivi) {
   const g = new THREE.Group(); g.name = nom;
   const noms = [...new Set(Object.values(MAT).map(m => m[0]).filter(Boolean))];
   const lum = ['aA', 'aB', 'bA', 'bB'].map(k => tex(`mondes/${nom}_${k}.webp`, { srgb: true, rep: false }));
-  const [ech, gltf, vue, , ...lms] = await Promise.all([fetch(`mondes/${nom}.json`).then(r => r.json()), chargeur.loadAsync(`mondes/${nom}.glb`, e => suivi?.(e.loaded, e.total)), tex(`mondes/${w.vue}_${Q.vue}.webp`, { srgb: true, rep: false, flip: true }), Promise.all(noms.flatMap(n => [charge1(n + '_c', { srgb: true }), charge1(n + '_n'), n === 'tapis' ? 0 : charge1(n + '_r')])), ...lum]);
+  const [ech, gltf, vue, , ...lms] = await Promise.all([fetch(`mondes/${nom}.json`).then(r => r.json()), chargeur.loadAsync(`mondes/${nom}${Q.lod}.glb`, e => suivi?.(e.loaded, e.total)), tex(`mondes/${w.vue}_${Q.vue}.webp`, { srgb: true, rep: false, flip: true }), Promise.all(noms.flatMap(n => [charge1(n + '_c', { srgb: true }), charge1(n + '_n'), n === 'tapis' ? 0 : charge1(n + '_r')])), ...lum]);
   const LM = { a: { A: lms[0], B: lms[1], kA: ech.aA * w.gain[0], kB: ech.aB * w.gain[1] }, b: { A: lms[2], B: lms[3], kA: ech.bA * w.gain[0], kB: ech.bB * w.gain[1] } }; for (const l of lms) { l.channel = 1; l.anisotropy = 4; }
   const mats = [], halos = [], ecrans = {}; let verre;
   const objs = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => o.isMesh && objs.push(o));
