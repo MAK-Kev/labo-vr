@@ -7,7 +7,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { chargeur } from './monde.js';
-import { Q, BRUIT, lisse, amorti, etat, emettre } from './base.js';
+import { Q, poils, BRUIT, lisse, amorti, etat, emettre } from './base.js';
 import { fx, ronron } from './son.js';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4();
@@ -18,8 +18,8 @@ function flottants(geo) { // retire la compression pour pouvoir deformer libreme
 function fourrure(p, geo, long) {
   const c = geo.attributes.color, ix = geo.index.array, garde = []; for (let i = 0; i < ix.length; i += 3) if (c.getW(ix[i]) > .02 && c.getW(ix[i + 1]) > .02 && c.getW(ix[i + 2]) > .02) garde.push(ix[i], ix[i + 1], ix[i + 2]); if (!garde.length) return null;
   const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, geo.attributes[k]); g.setIndex(garde); const N = Q.fourrure;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, alphaToCoverage: true }); m.onBeforeCompile = s => { s.uniforms.lg = { value: long }; m.userData.s = s;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float lg;varying float vH;varying vec3 vP,vN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvH=(float(gl_InstanceID)+1.)/${N.toFixed(1)};vP=position*1000.;vN=normal;transformed+=(normal*vH+vec3(0.,-.45,0.)*vH*vH)*lg*color.a;`);
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, alphaToCoverage: true }); m.onBeforeCompile = s => { s.uniforms.lg = { value: long }; s.uniforms.nP = poils; m.userData.s = s;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float lg,nP;varying float vH;varying vec3 vP,vN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvH=(float(gl_InstanceID)+1.)/nP;vP=position*1000.;vN=normal;transformed+=(normal*vH+vec3(0.,-.45,0.)*vH*vH)*lg*color.a;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vH;varying vec3 vP,vN;${BRUIT}`).replace('#include <color_fragment>', `
       { vec3 q=vP*.92;q.y+=vH*1.1;vec3 id=floor(q),f=fract(q)-.5;vec3 r=h33(id);vec3 d=f-(r-.5)*.55;d-=vN*dot(d,vN);float R=.60*(1.-vH*.86);float al=1.-smoothstep(R*.72,R*1.08,length(d));al*=1.-smoothstep(-.05,.05,vH-(.42+.62*r.y));if(al<.12)discard;diffuseColor.rgb*=vColor.rgb*mix(.70,1.10,vH)*(.94+.12*r.z);diffuseColor.a=al; }`); }; m.customProgramCacheKey = () => 'poil' + N;
   const f = new THREE.InstancedMesh(g, m, N); for (let i = 0; i < N; i++) f.setMatrixAt(i, new THREE.Matrix4()); f.raycast = () => {}; f.frustumCulled = false; return f;
@@ -45,6 +45,7 @@ export class Assemblage extends THREE.Group {
   survoler(p) { if (p === this.sur) return; for (const [q, k] of [[this.sur, 0], [p, 1]]) if (q?.m.emissive) { q.m.emissive.copy(k ? new THREE.Color('#1c7fa8') : q === this.sel ? new THREE.Color('#0d4a63') : q.em); q.m.emissiveIntensity = k ? .55 : 1; } this.sur = p; }
   choisir(p) { const a = this.sel; this.sel = p; if (a?.m.emissive && a !== this.sur) a.m.emissive.copy(a.em); emettre('piece', p); }
   animer(dt, t, tete, mains) {}
+  densite(n) { for (const p of this.pieces) if (p.poil) p.poil.count = n; }
   maj(dt, t, tete, mains) {
     this.eclate = amorti(this.eclate, this.cible, 5, dt); if (Math.abs(this.eclate - this.cible) < 5e-4) this.eclate = this.cible; this.animer(dt, t, tete, mains);
     for (const p of this.pieces) { if (p.libre) { p.g.matrix.copy(p.libre); continue; } const e = this.avancee(p), M = p.g.matrix; M.copy(this.J[p.joint] || this.J['']); M.elements[12] += p.ec.x * e; M.elements[13] += p.ec.y * e; M.elements[14] += p.ec.z * e;

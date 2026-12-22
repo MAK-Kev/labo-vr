@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 export const SEUL = /OculusBrowser|Quest/i.test(navigator.userAgent); // casque autonome
 export const Q = SEUL
-  ? { echelle: 1.15, foveation: 0.7, env: 128, fourrure: 5, aniso: 4, vue: 'm', msaa: 4 }
-  : { echelle: 1.35, foveation: 0, env: 512, fourrure: 15, aniso: 12, vue: 'g', msaa: 4 };
+  ? { echelle: 1, foveation: 0.7, env: 128, fourrure: 4, aniso: 4, vue: 'm', msaa: 4 }
+  : { echelle: 1, foveation: 0, env: 256, fourrure: 8, aniso: 12, vue: 'g', msaa: 4 };
 if (new URLSearchParams(location.search).has('leger')) Object.assign(Q, { env: 128, fourrure: 5, vue: 'm' });
+export const poils = { value: 1 };
 export const etat = Object.assign({ monde: 'atelier', son: .6, musique: .25, pluie: .7, lampes: 1, ambiance: 1, hauteur: 0, vivant: true, minuterie: 25 },
   (() => { try { return JSON.parse(localStorage.getItem('av-etat') || '{}'); } catch { return {}; } })());
 let tS; export const garder = () => { clearTimeout(tS); tS = setTimeout(() => { try { localStorage.setItem('av-etat', JSON.stringify(etat)); } catch {} }, 300); };
