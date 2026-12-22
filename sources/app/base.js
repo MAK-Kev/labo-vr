@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 export const SEUL = /OculusBrowser|Quest/i.test(navigator.userAgent); // casque autonome
 export const Q = SEUL
-  ? { echelle: 1, foveation: 0.7, env: 128, fourrure: 5, lod: '_m', aniso: 4, vue: 'm', msaa: 4 }
-  : { echelle: 1.35, foveation: 0, env: 512, fourrure: 15, lod: '', aniso: 12, vue: 'g', msaa: 4 };
-if (new URLSearchParams(location.search).has('leger')) Object.assign(Q, { env: 128, fourrure: 5, vue: 'm', lod: '_m' });
+  ? { env: 256, fourrure: 11, lod: '_c', aniso: 4, vue: 'g', ktx: true }
+  : { env: 512, fourrure: 15, lod: '', aniso: 12, vue: 'g', ktx: false };
+// e : pixels par rapport au conseil de Meta (1,23 = tous les pixels de l'ecran du Quest 3), f : allegement des bords, p : couches de fourrure
+export const PALIERS = SEUL ? [{ e: 1.5, f: 0, p: 11 }, { e: 1.35, f: .2, p: 8 }, { e: 1.23, f: .33, p: 7 }, { e: 1.1, f: .5, p: 6 }, { e: 1, f: .66, p: 5 }, { e: .9, f: .85, p: 4 }] : [{ e: 1.35, f: 0, p: 15 }, { e: 1.2, f: 0, p: 11 }, { e: 1, f: 0, p: 7 }, { e: .85, f: 0, p: 5 }];
+if (new URLSearchParams(location.search).has('leger')) Object.assign(Q, { env: 256, fourrure: 11, lod: '_c', ktx: true });
 export const poils = { value: 1 };
-export const etat = Object.assign({ monde: 'atelier', son: .6, musique: .25, pluie: .7, lampes: 1, ambiance: 1, hauteur: 0, vivant: true, minuterie: 25, jarvis: true, qualite: SEUL ? 'auto' : 'max' },
+export const etat = Object.assign({ monde: 'atelier', son: .6, musique: .25, pluie: .7, lampes: 1, ambiance: 1, hauteur: 0, vivant: true, minuterie: 25, jarvis: true, qualite: SEUL ? 'auto' : 'max', couches: true, hz: 72, occlusion: false, ancre: null },
   (() => { try { return JSON.parse(localStorage.getItem('av-etat') || '{}'); } catch { return {}; } })());
 let tS; export const garder = () => { clearTimeout(tS); tS = setTimeout(() => { try { localStorage.setItem('av-etat', JSON.stringify(etat)); } catch {} }, 300); };
 export const bus = new EventTarget();
@@ -13,10 +16,10 @@ export const emettre = (n, d) => bus.dispatchEvent(new CustomEvent(n, { detail: 
 export const ecouter = (n, f) => bus.addEventListener(n, e => f(e.detail));
 export const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const amorti = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
-export const TL = new THREE.TextureLoader();
+export const TL = new THREE.TextureLoader(), KL = new KTX2Loader().setTranscoderPath('basis/');
 export function tex(url, { srgb = false, rep = true, flip = false } = {}) {
-  return new Promise((ok, ko) => TL.load(url, t => {
-    t.flipY = flip; t.anisotropy = Q.aniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const k = Q.ktx && /^(tex|mondes)\//.test(url); return new Promise((ok, ko) => (k ? KL : TL).load(k ? url.replace(/webp$/, 'ktx2') : url, t => {
+    if (!k) t.flipY = flip; t.anisotropy = Q.aniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t);
   }, undefined, ko));
 }

@@ -7,7 +7,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { chargeur } from './monde.js';
-import { Q, poils, BRUIT, lisse, amorti, etat, emettre } from './base.js';
+import { Q, poils, BRUIT, lisse, amorti, etat, emettre, KL } from './base.js';
 import { fx, ronron } from './son.js';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4();
@@ -67,10 +67,10 @@ export class Zeus extends Assemblage {
   places = { 'Tête': [0, .27, .02], 'Cou': [0, .15, .02], 'Corps': [0, 0, 0], 'Patte avant droite': [-.17, -.005, .10], 'Patte avant gauche': [.17, -.005, .10], 'Patte arrière droite': [-.25, -.005, -.06], 'Patte arrière gauche': [.25, -.005, -.06], 'Queue': [.30, .16, -.08], 'Dock d’épaule': [.22, 0, .06] };
   partieDe(p) { const m = /(avant|arriere)_(droite|gauche)$/.exec(p.n); if (m) return `Patte ${m[1] === 'avant' ? 'avant' : 'arrière'} ${m[2]}`; if (/queue/.test(p.n)) return 'Queue'; if (p.n === 'dock_epaule') return 'Dock d’épaule'; if (p.joint === 'pan' || /^(servo_cou_rotation|roulement|collerette)$/.test(p.n)) return 'Cou'; if (/^(tilt|oeil|paupiere|oreille)/.test(p.joint)) return 'Tête'; return 'Corps'; }
   static async creer() {
-    const [g, d] = await Promise.all([chargeur.loadAsync(`modeles/zeus${Q.lod}.glb`), fetch('modeles/zeus.json').then(r => r.json())]); const z = new Zeus('Zeus'); z.titre = 'Zeus, prototype à quatre pattes'; z.pv = Object.fromEntries(Object.entries(d.pivots).map(([k, v]) => [k, V(...v)])); g.scene.updateMatrixWorld(true);
+    const [g, d, gp] = await Promise.all([chargeur.loadAsync(`modeles/zeus${Q.lod}.glb`), fetch('modeles/zeus.json').then(r => r.json()), Q.lod ? chargeur.loadAsync('modeles/zeus_poil.glb') : null]); const coques = {}; if (gp) { gp.scene.updateMatrixWorld(true); gp.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, q = o; while (q && !d.pieces[n]) { q = q.parent; n = q?.name; } if (d.pieces[n]?.pelage && o.geometry.attributes.color) coques[n] = flottants(o.geometry).applyMatrix4(o.matrixWorld); }); } const z = new Zeus('Zeus'); z.titre = 'Zeus, prototype à quatre pattes'; z.pv = Object.fromEntries(Object.entries(d.pivots).map(([k, v]) => [k, V(...v)])); g.scene.updateMatrixWorld(true);
     const L = []; g.scene.traverse(o => o.isMesh && L.push(o));
     for (const o of L) { let n = o.name; let q = o; while (q && !d.pieces[n]) { q = q.parent; n = q?.name; } const meta = d.pieces[n]; if (!meta) { console.warn('piece inconnue', o.name); continue; } if (/^oeil_/.test(n)) meta.joint = n; const geo = flottants(o.geometry).applyMatrix4(o.matrixWorld); const poil = meta.pelage; const m = o.material; if (poil && geo.attributes.color) { m.vertexColors = true; } else if (geo.attributes.color) { geo.deleteAttribute('color'); m.vertexColors = false; }
-      const p = z.ajouter(n, geo, m, meta); if (poil && geo.attributes.color) { p.poil = fourrure(p, geo, n === 'collerette' || n === 'queue' ? .0145 : .0105); if (p.poil) p.g.add(p.poil); } if (n === 'anneau_led') z.led = p; }
+      const p = z.ajouter(n, geo, m, meta); if (poil && geo.attributes.color) { p.poil = fourrure(p, coques[n] || geo, n === 'collerette' || n === 'queue' ? .0145 : .0105); if (p.poil) p.g.add(p.poil); } if (n === 'anneau_led') z.led = p; }
     z.reel = 1; z.boite = new THREE.Box3(V(-.13, 0, -.24), V(.13, .46, .15)); z.e = { pan: 0, tilt: 0, ex: 0, ey: 0, pau: 0, or: 0, orv: 0, qu: 0, clin: 2, sac: 1, sx: 0, sy: 0, pas: 0, marche: 0, joie: 0, cri: 6 }; return z.finir();
   }
   animer(dt, t, tete, mains) {
@@ -96,7 +96,7 @@ const ext = n => n.toLowerCase().split('.').pop();
 export async function importer(nom, fichiers, base = '') { // fichiers : [{nom, url}]
   const man = new THREE.LoadingManager(), par = new Map(fichiers.map(f => [decodeURIComponent(f.nom).toLowerCase().split(/[\\/]/).pop(), f.url])); man.setURLModifier(u => par.get(decodeURIComponent(u).toLowerCase().split(/[\\/]/).pop().split('?')[0]) || u);
   const pr = ['glb', 'gltf', 'fbx', 'obj', 'stl'].map(e => fichiers.find(f => ext(f.nom) === e)).find(Boolean); if (!pr) throw new Error('Formats acceptés : .glb, .gltf, .obj, .fbx, .stl'); let sc; const e = ext(pr.nom);
-  if (e === 'glb' || e === 'gltf') sc = (await new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder).loadAsync(pr.url)).scene; else if (e === 'fbx') sc = await new FBXLoader(man).loadAsync(pr.url);
+  if (e === 'glb' || e === 'gltf') sc = (await new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(KL).loadAsync(pr.url)).scene; else if (e === 'fbx') sc = await new FBXLoader(man).loadAsync(pr.url);
   else if (e === 'obj') { const l = new OBJLoader(man), m = fichiers.find(f => ext(f.nom) === 'mtl'); if (m) { const ml = await new MTLLoader(man).loadAsync(m.url); ml.preload(); l.setMaterials(ml); } sc = await l.loadAsync(pr.url); }
   else { const g = await new STLLoader(man).loadAsync(pr.url); g.computeVertexNormals(); g.rotateX(-Math.PI / 2); sc = new THREE.Group(); sc.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#b8c2cc', roughness: .5, metalness: .1 }))); }
   sc.updateMatrixWorld(true); const L = []; sc.traverse(o => { if (o.isMesh) L.push(o); }); if (!L.length) throw new Error('Aucun volume 3D dans ce fichier'); const a = new Assemblage(nom); let i = 0; const vus = {}; const lignee = o => { const c = []; for (let q = o; q && q !== sc; q = q.parent) c.unshift(q); return c; }, ch = L.map(lignee), prof = Math.max(...ch.map(c => c.length)); let niv = -1; for (let d = 0; d < prof && niv < 0; d++) { const n = new Set(ch.map(c => c[Math.min(d, c.length - 1)])).size; if (n > 1 && n <= 16 && n < L.length) niv = d; } const partie = o => { if (niv < 0) return null; const c = lignee(o), q = c[Math.min(niv, c.length - 1)]; return (q.name || 'Groupe').replace(/_/g, ' '); };

@@ -3,13 +3,13 @@ export const theme = { a: '#27e6ff', b: '#ff3aa8', fond: 'rgba(10,13,22,.90)', l
 const F = '"Space Grotesk",system-ui,sans-serif';
 export class Panneau extends THREE.Group { // 1 unite de dessin = 1 mm
   constructor({ w, h, nom, dessin, ppm = 2300, titre }) {
-    super(); this.w = w; this.h = h; this.nom = nom; this.dessin = dessin; this.titre = titre; this.zones = []; this.sale = true; this.sur = null; this.pris = null; this.defil = {};
+    super(); this.w = w; this.h = h; this.nom = nom; this.dessin = dessin; this.titre = titre; this.zones = []; this.sale = true; this.sur = null; this.pris = null; this.defil = {}; this.v = 0; this.opaque = false;
     this.c = document.createElement('canvas'); this.e = ppm / 1000; this.c.width = w * this.e; this.c.height = h * this.e; this.g = this.c.getContext('2d');
     this.t = new THREE.CanvasTexture(this.c); this.t.colorSpace = THREE.SRGBColorSpace; this.t.anisotropy = 8; this.t.generateMipmaps = true; this.t.minFilter = THREE.LinearMipmapLinearFilter;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w / 1000, h / 1000), new THREE.MeshBasicMaterial({ map: this.t, transparent: true, toneMapped: false, side: THREE.DoubleSide })); this.mesh.renderOrder = 20; this.mesh.userData.panneau = this; this.add(this.mesh);
   }
   redessiner() { this.sale = true; }
-  maj() { if (!this.sale || !this.visible) return; this.sale = false; const g = this.g; g.setTransform(this.e, 0, 0, this.e, 0, 0); g.clearRect(0, 0, this.w, this.h); this.zones = []; this.rect(0, 0, this.w, this.h, theme.fond, 16); g.strokeStyle = theme.ligne; g.lineWidth = 1; g.beginPath(); g.roundRect(.5, .5, this.w - 1, this.h - 1, 16); g.stroke();
+  maj() { if (!this.sale || !this.visible) return; this.sale = false; this.v++; const g = this.g; g.setTransform(this.e, 0, 0, this.e, 0, 0); g.clearRect(0, 0, this.w, this.h); this.zones = []; this.rect(0, 0, this.w, this.h, this.opaque ? theme.fond.replace(/[\d.]+\)$/, '1)') : theme.fond, 16); g.strokeStyle = theme.ligne; g.lineWidth = 1; g.beginPath(); g.roundRect(.5, .5, this.w - 1, this.h - 1, 16); g.stroke();
     if (this.titre) { this.rect(this.w / 2 - 36, 6, 72, 4, this.sur === 'poignee' ? theme.a : 'rgba(255,255,255,.28)', 2); this.zones.push({ id: 'poignee', x: 0, y: 0, w: this.w, h: 18, poignee: true }); }
     this.dessin(this); this.t.needsUpdate = true; }
   rect(x, y, w, h, c, r = 8) { const g = this.g; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }

@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { Q, etat, tex, BRUIT, halo, amorti } from './base.js';
+import { Q, etat, tex, BRUIT, halo, amorti, KL } from './base.js';
 const PI = Math.PI;
-export const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+export const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(KL);
 // nom -> [texture, teinte, rugosite, metal, relief]
 const MAT = {
   beton: ['beton', '#ffffff', 1, 0, 1], plafond: ['beton', '#8d9098', 1.6, 0, 1], panneau: ['panneau', '#ffffff', 1, .6, 1], metal_noir: ['brosse', '#3b3e45', 1.25, .8, .6], brosse: ['brosse', '#e8eaee', 1, 1, 1],
@@ -17,9 +17,9 @@ const MAT = {
 };
 const LUM = { neon_cyan: ['#27e6ff', 2.2, .024], neon_magenta: ['#ff3aa8', 2.4, .026], neon_ambre: ['#ffab3d', 2.2, .022], led_verte: ['#3dffa5', 2.2, .008], led_blanche: ['#fff1da', 3.2, .02], ampoule: ['#ffcf8a', 3.4, 0], braise: ['#ff5a1e', 2.2, .006], flamme_bougie: ['#ffd08a', 3.4, 0], abatjour: ['#ffc27d', .95, 0], holo: ['#27e6ff', 1, 0] };
 export const MONDES = {
-  atelier: { nom: 'Atelier cyberpunk', boite: [[-3.7, 0, -3.4], [3.7, 3.15, 2.7]], gain: [2.6, 2.0], fenetre: [0, 1.79, -3.6, 6.2, 1.86], vue: 'ville', vueExpo: 1.05, dir: [0, .6, -.8], fond: '#120b24', expo: 1.25, table: [0, .785, -1.2], accent: '#27e6ff', accent2: '#ff3aa8', lampe: '#ffe9cf',
+  atelier: { nom: 'Atelier cyberpunk', tex: ['beton', 'bois', 'brosse', 'panneau', 'tissu'], boite: [[-3.7, 0, -3.4], [3.7, 3.15, 2.7]], gain: [2.6, 2.0], fenetre: [0, 1.79, -3.6, 6.2, 1.86], vue: 'ville', vueExpo: 1.05, dir: [0, .6, -.8], fond: '#120b24', expo: 1.25, table: [0, .785, -1.2], accent: '#27e6ff', accent2: '#ff3aa8', lampe: '#ffe9cf',
     places: { 'Plan de travail': [0, 0, 0], 'Fenêtre': [-1.3, -2.3, 0], 'Grand écran': [1.7, -.9, -90], 'Bras robot': [-1.5, -1.6, 35] } },
-  chalet: { nom: 'Chalet de nuit', boite: [[-3.4, 0, -3.3], [3.4, 3.6, 2.8]], gain: [2.9, 2.3], fenetre: [1.55, 1.41, -3.4, 2.8, 1.58], vue: 'vallee', vueExpo: .95, dir: [-.4, .5, -.7], fond: '#0a1220', expo: 1.3, table: [0, .76, -1.15], accent: '#ffb765', accent2: '#ff8a5c', lampe: '#ffc98f',
+  chalet: { nom: 'Chalet de nuit', tex: ['bois', 'brosse', 'laine', 'pierre', 'tapis', 'tissu'], boite: [[-3.4, 0, -3.3], [3.4, 3.6, 2.8]], gain: [2.9, 2.3], fenetre: [1.55, 1.41, -3.4, 2.8, 1.58], vue: 'vallee', vueExpo: .95, dir: [-.4, .5, -.7], fond: '#0a1220', expo: 1.3, table: [0, .76, -1.15], accent: '#ffb765', accent2: '#ff8a5c', lampe: '#ffc98f',
     places: { 'Bureau': [0, 0, 0], 'Coin du feu': [-1.5, -1.75, 0], 'Canapé': [-2.1, .75, -78], 'Fenêtre': [1.55, -2.15, 0] } },
 };
 const T = {};
@@ -89,7 +89,7 @@ export async function chargerMonde(nom, renderer, suivi) {
   if (cache[nom]) return cache[nom];
   const w = MONDES[nom]; w.centre = new THREE.Vector3(0, 1.35, -.6); w.present = { value: 1 };
   const g = new THREE.Group(); g.name = nom;
-  const noms = [...new Set(Object.values(MAT).map(m => m[0]).filter(Boolean))];
+  const noms = w.tex; // seulement les matieres presentes dans ce decor
   const lum = ['aA', 'aB', 'bA', 'bB'].map(k => tex(`mondes/${nom}_${k}.webp`, { srgb: true, rep: false }));
   const [ech, gltf, vue, , ...lms] = await Promise.all([fetch(`mondes/${nom}.json`).then(r => r.json()), chargeur.loadAsync(`mondes/${nom}${Q.lod}.glb`, e => suivi?.(e.loaded, e.total)), tex(`mondes/${w.vue}_${Q.vue}.webp`, { srgb: true, rep: false, flip: true }), Promise.all(noms.flatMap(n => [charge1(n + '_c', { srgb: true }), charge1(n + '_n'), n === 'tapis' ? 0 : charge1(n + '_r')])), ...lum]);
   const LM = { a: { A: lms[0], B: lms[1], kA: ech.aA * w.gain[0], kB: ech.aB * w.gain[1] }, b: { A: lms[2], B: lms[3], kA: ech.bA * w.gain[0], kB: ech.bB * w.gain[1] } }; for (const l of lms) { l.channel = 1; l.anisotropy = 4; }
