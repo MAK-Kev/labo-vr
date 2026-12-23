@@ -14,6 +14,7 @@ Dans le casque : panneau de gauche, onglet **Graphismes**. Les mêmes réglages 
 - **Alléger si ça saccade** : baisse seulement la résolution quand le casque ne suit plus, puis la remonte. Mets « Non » pour garder ton réglage quoi qu'il arrive.
 - **Afficher le compteur** : montre les images par seconde et la part d'images en retard. Vise moins de 5 % en retard.
 - Un panneau devient noir ou décalé ? Mets « Textes ultra nets » sur non.
+- Un souci dans le casque ? En bas de la page, ouvre « Rapport de ta dernière visite » et envoie une photo à Claude.
 
 ## Toucher, attraper, tourner
 - **De près** (mains ou manettes) : le rayon disparaît. Touche un bouton du bout du doigt. Ferme la main (ou serre la poignée) sur un panneau ou une fenêtre du PC pour le déplacer : il se tourne vers toi. À deux mains, écarte pour l'agrandir. Ta place est gardée pour la fois suivante, « Recentrer » remet tout comme au départ.
@@ -37,13 +38,14 @@ Avec Link, Chrome et Edge peuvent mettre 1 à 2 minutes. Le logo qui tourne dans
 - **Avec Link** : ferme l'atelier et lance **Demarrer VR rapide.bat**. Il ouvre une fenêtre à part sans la protection « bac à sable » du navigateur, qui est sans doute ce que Link attend. Il t'explique le risque et te demande ton accord à chaque fois. Cette fenêtre ne peut ouvrir que l'atelier.
 
 ## Ma vraie pièce (casque seul)
-Sur la page, touche « Entrer dans ma vraie pièce ». Onglet **Ambiance** : « Poser sur un meuble », vise ton bureau, puis pince ou appuie sur la gâchette. Zeus garde sa place à la visite suivante ; « Oublier la place » l'efface. « Vrais objets devant » cache Zeus derrière tes mains et tes objets ; il s'active à l'entrée suivante.
+Sur la page, touche « Entrer dans ma vraie pièce ». Onglet **Ambiance** : « Poser sur un meuble », vise ton bureau, puis pince ou appuie sur la gâchette. Tu peux aussi y passer depuis l'atelier : le casque ferme le décor, puis demande parfois un appui sur « Continuer dans ma vraie pièce ». Zeus garde sa place à la visite suivante ; « Oublier la place » l'efface. « Vrais objets devant » cache Zeus derrière tes mains et tes objets ; il s'active à l'entrée suivante.
 
 ## Avoir tout Claude dans l'atelier
 Sur la page, clique sur « Ajouter une fenêtre ici » et choisis la fenêtre où claude.ai est ouvert. Elle devient un grand écran dans l'atelier. Tu écris avec ton vrai clavier et tu retrouves toutes tes discussions. En sans-fil, utilise « Envoyer une fenêtre au casque ».
 
 ## JARVIS
-Il utilise **Claude Code** sur ton PC, avec ton abonnement. S'il est introuvable, installe-le depuis https://code.claude.com/docs, puis tape `claude` une fois dans un terminal pour te connecter.
+**Sans PC** (lien GitHub) : il pilote l'atelier. Zeus (démonter, poses, looks), décors, minuteur, musique. Touche « Que sais-tu faire ? » dans son panneau pour la liste. Dans le casque, dicte avec la touche micro du clavier.
+**Avec le PC allumé** (point 3) : de vraies réponses. Il utilise **Claude Code** sur ton PC, avec ton abonnement. S'il est introuvable, installe-le depuis https://code.claude.com/docs, puis tape `claude` une fois dans un terminal pour te connecter.
 Il lit le dossier `jarvis` et peut chercher sur le web. Il ne modifie aucun fichier.
 **Ses yeux (casque sans fil, point 3) :** touche « Allumer la caméra » sur la page avant d'entrer, puis « Regarde » dans son panneau. La photo passe par ton PC jusqu'à Claude, puis elle est effacée du PC. Pour lui donner accès à un projet, ajoute son chemin dans `reglages/config.json` : `"dossiers": ["C:\\Users\\toi\\Documents\\zeus"]`.
 

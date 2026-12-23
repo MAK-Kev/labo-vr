@@ -8,7 +8,7 @@ if (new URLSearchParams(location.search).has('leger')) Object.assign(Q, { env: 2
 export const PRESETS = SEUL ? {
   fluide: { nom: 'Fluide', ech: 1, bords: .6, aa: 4, reflets: 0, relief: true, vitre: 1, biais: 2, filtre: false },
   equilibre: { nom: 'Équilibré', ech: 1.25, bords: .3, aa: 4, reflets: 1, relief: true, vitre: 1, biais: 4, filtre: false },
-  beau: { nom: 'Beau', ech: 1.45, bords: .1, aa: 4, reflets: 1, relief: true, vitre: 2, biais: 8, filtre: true },
+  beau: { nom: 'Beau', ech: 1.45, bords: .1, aa: 4, reflets: 1, relief: true, vitre: 2, biais: 8, filtre: false },
   ultra: { nom: 'Ultra', ech: 1.7, bords: 0, aa: 4, reflets: 2, relief: true, vitre: 2, biais: 16, filtre: true },
 } : {
   fluide: { nom: 'Fluide', ech: .85, bords: 0, aa: 4, reflets: 1, relief: true, vitre: 1, biais: 4, filtre: false },

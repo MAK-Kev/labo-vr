@@ -19,6 +19,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#saisie{positi
 #voile{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);min-width:260px;padding:14px 18px;border-radius:14px;background:var(--f)}#voile div{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}#voile-b{display:block;height:100%;width:0;background:var(--a);transition:width .2s}[hidden]{display:none!important}
 .reg{padding:12px 0;border-top:1px solid rgba(255,255,255,.10)}.reg small{display:block;margin-top:6px;line-height:1.4}.nomr{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}.seg{display:flex;gap:6px}.seg button{flex:1;min-height:40px;padding:8px 4px;font-size:15px}input[type=range]{width:100%;height:28px;accent-color:var(--a)}details{margin-top:12px}summary{cursor:pointer;padding:8px 0;font-weight:600}#graph details{margin-top:8px}#graph .large{margin-top:8px}h2 span.gris{font-weight:400;font-size:15px}
 #ouverture{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,90vw);padding:26px 28px;border-radius:20px;background:#fff;color:#14121c;z-index:5}#ouverture b{font-size:22px}#ouv-t{float:right;font-size:22px;font-variant-numeric:tabular-nums}#ouverture div{height:8px;border-radius:4px;background:#e3e1ea;margin:16px 0;overflow:hidden}#ouv-b{display:block;height:100%;width:0;background:#14121c;transition:width .5s linear}#ouverture p{margin:0}
+#suite{position:fixed;inset:0;z-index:6;background:var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}#suite b{font-size:32px}#suite button{width:min(520px,90vw);min-height:64px;font-size:20px}#suite-oui{background:var(--a);color:#0b0a14}#bilan{white-space:pre-wrap;font:13px/1.6 ui-monospace,monospace;color:var(--g);margin:0}
 #note{position:fixed;left:50%;top:18px;transform:translateX(-50%);max-width:min(560px,90vw);padding:12px 18px;border-radius:14px;background:#fff;color:#14121c}
 </style>
 </head>
@@ -40,10 +41,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#saisie{positi
 <section id="bloc-camera"><h2>Les yeux de JARVIS</h2><video id="oeil" muted playsinline autoplay hidden></video><button id="camera" class="large">Allumer la caméra</button><p id="etat-camera" class="gris" style="margin-top:8px" role="status"></p><p class="gris">JARVIS ne reçoit une image que si tu touches « Regarde » ou si tu lui demandes ce que tu vois. Pour répondre, il lui faut ton PC allumé avec Demarrer.bat.</p></section>
 <h2>JARVIS</h2><p id="pont" class="gris"></p><p id="adresse"></p>
 <h2>Commandes dans le casque</h2><p class="gris">Mains nues ou manettes, au choix : pose les manettes et l’atelier suit tes mains. <b>De près</b>, touche les boutons du doigt, et ferme la main sur un panneau ou une fenêtre pour le déplacer ; à deux mains, tu l’agrandis. <b>De loin</b>, vise avec le rayon, puis pince ou appuie sur la gâchette. Pince une pièce de Zeus pour la sortir, ferme la main sur lui pour le prendre en entier. Fais tourner le plateau par son bord. Deux pincements, mains proches puis écartées : ouvrir le robot. Bouton A ou X : afficher ou cacher les panneaux. Joystick gauche : avancer d’un pas. Joystick droit : tourner.</p>
-<p><a href="credits.html" style="color:var(--g)">Crédits et licences</a></p>
+<details id="bloc-bilan" hidden><summary>Rapport de ta dernière visite</summary><p class="gris">Si quelque chose ne va pas dans le casque, envoie une photo de ce bloc à Claude.</p><pre id="bilan"></pre></details>
+<p class="gris"><a href="credits.html" style="color:var(--g)">Crédits et licences</a> · mise à jour 6</p>
 </main>
 <button id="masquer">Masquer le menu</button><div id="voile"><span id="voile-txt">Chargement</span><div><span id="voile-b"></span></div></div><div id="note" role="status" hidden></div><div id="ouverture" role="status" hidden><b>Link ouvre la VR</b><span id="ouv-t" aria-hidden="true"></span><div><span id="ouv-b"></span></div><p id="ouv-s"></p></div>
+<div id="suite" role="dialog" aria-label="Ma vraie pièce" hidden><b>Ma vraie pièce</b><p>Le casque veut un appui ici pour allumer ses caméras.</p><button id="suite-oui">Continuer dans ma vraie pièce</button><button id="suite-non">Rester ici</button></div>
 <textarea id="saisie" aria-label="Message à JARVIS" autocomplete="off"></textarea>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

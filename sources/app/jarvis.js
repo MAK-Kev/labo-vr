@@ -5,8 +5,10 @@ export const J = { pont: null, msgs: [{ q: 'j', s: 'Bonjour. Parle-moi, ou touch
 let session = null, abort = null, rec = null, audio = null; const M = () => emettre('jarvis');
 export async function chercherPont() { if (!location.hostname.match(/^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/)) { J.pont = null; return null; } try { const r = await fetch('/api/etat', { cache: 'no-store' }); J.pont = r.ok ? await r.json() : null; } catch { J.pont = null; } M(); return J.pont; }
 const nb = s => { const m = s.match(/(\d+)/); return m ? +m[1] : null; };
+const AIDE = 'Sans ton PC, je pilote l’atelier. Dis ou écris par exemple :\n• « démonte Zeus », « range par partie », « remonte »\n• « assis », « couche-toi », « marche », « tourne »\n• « mets Braise », « Mochi », « Nova », « squelette »\n• « chalet », « atelier », « ma vraie pièce »\n• « minuteur 25 minutes », « coupe la musique »\nPour discuter ou me poser une question, il me faut ton PC allumé avec Demarrer.bat, sur le même Wi-Fi.';
 export function local(s) { // renvoie une reponse si la demande concerne l'espace
   const q = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const court = q.split(/\s+/).length <= 9; if (!court) return null;
+  if (/\baide\b|que (sais|peux)[- ]tu|tu (sais|peux) faire|quelles? commandes?/.test(q)) return AIDE;
   if (/par (partie|morceau)|(range|trie|classe).*(piece|partie)/.test(q)) { emettre('cmd', ['parties', 1]); return 'Je range le modèle par partie.'; } if (/(cache|ferme|masque).*(jarvis|interface)|cache-toi/.test(q)) { emettre('cmd', ['jarvis', 0]); return 'Touche ma boule pour me rappeler.'; }
   if (/\b(demonte|eclate|decompose|ouvre)\b/.test(q) && !/comment|pourquoi/.test(q)) { emettre('cmd', ['eclate', 1]); return 'Je décompose le modèle.'; } if (/\b(remonte|assemble|rassemble|referme)\b/.test(q)) { emettre('cmd', ['eclate', 0]); return 'Je remets tout en place.'; }
   if (/chalet|cocoon|feu de/.test(q)) { emettre('cmd', ['monde', 'chalet']); return 'Direction le chalet.'; } if (/cyberpunk|\bville\b|(va|mets?|passe).*atelier/.test(q)) { emettre('cmd', ['monde', 'atelier']); return 'Retour à l’atelier.'; } if (/(ma|vraie) (chambre|piece)|monde reel/.test(q)) { emettre('cmd', ['monde', 'reel']); return 'Je t’affiche ta vraie pièce.'; }
@@ -15,7 +17,7 @@ export function local(s) { // renvoie une reponse si la demande concerne l'espac
   if (/(coupe|arrete|stop).*(musique)/.test(q)) { emettre('cmd', ['musique', 0]); return 'Musique coupée.'; } return null;
 }
 export async function demander(s, ctx, image) {
-  s = s.trim(); if (!s) return; taire(); J.msgs.push({ q: 'm', s: image ? s + ' (avec une photo)' : s }); J.saisie = ''; const l = image ? null : local(s); if (l) { J.msgs.push({ q: 'j', s: l }); M(); dire(l); return; }
+  s = s.trim(); if (!s) return; taire(); J.msgs.push({ q: 'm', s: image ? s + ' (avec une photo)' : s }); J.saisie = ''; const l = image ? null : local(s); if (l) { J.msgs.push({ q: 'j', s: l }); M(); dire(l === AIDE ? 'Voici ce que je sais faire sans ton PC.' : l); return; }
   if (!J.pont) { J.msgs.push({ q: 'j', s: 'Pour répondre, j’ai besoin de ton PC : lance « Demarrer.bat » dans le dossier Atelier VR, puis ouvre l’adresse qu’il affiche. Les commandes de l’espace marchent déjà sans lui.' }); M(); return; }
   if (!J.pont.claude) { J.msgs.push({ q: 'j', s: 'Le pont est allumé, mais je ne trouve pas Claude Code sur ton PC. Installe-le et connecte-toi une fois avec la commande « claude », puis relance Demarrer.bat.' }); M(); return; }
   const r = { q: 'j', s: '' }; J.msgs.push(r); J.occupe = true; M(); abort = new AbortController(); let lu = 0;
