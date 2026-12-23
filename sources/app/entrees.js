@@ -7,7 +7,7 @@ const V = () => new THREE.Vector3(), M = () => new THREE.Matrix4();
 // Pointeurs communs : manettes, mains nues et souris
 export class Entrees {
   constructor(renderer, camera, rig, cibles) {
-    Object.assign(this, { renderer, camera, rig, cibles }); this.P = []; this.rc = new THREE.Raycaster(); this.rc.firstHitOnly = true; this.mains = []; this.deux = null; this.geste = null; const f = new XRControllerModelFactory(); f.setPath('profils');
+    Object.assign(this, { renderer, camera, rig, cibles }); this.P = []; this.rc = new THREE.Raycaster(); this.rc.firstHitOnly = true; this.rc.layers.enable(5); this.mains = []; this.deux = null; this.geste = null; const f = new XRControllerModelFactory(); f.setPath('profils');
     for (let i = 0; i < 2; i++) {
       const c = renderer.xr.getController(i), g = renderer.xr.getControllerGrip(i), h = renderer.xr.getHand(i); rig.add(c, g, h); const p = { i, c, g, h, src: null, main: false, prise: null, ui: null, doigt: null, pres: false };
       const lg = new THREE.BufferGeometry().setFromPoints([V(), new THREE.Vector3(0, 0, -1)]); lg.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, .1, .1, .1], 3)); p.trait = new THREE.Line(lg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false })); p.trait.renderOrder = 31; c.add(p.trait);

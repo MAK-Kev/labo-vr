@@ -5,24 +5,16 @@ import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { chargeur } from './monde.js';
-import { Q, poils, BRUIT, lisse, amorti, etat, emettre, KL } from './base.js';
+import { Q, lisse, amorti, etat, emettre, KL } from './base.js';
 import { fx, ronron } from './son.js';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4();
 function flottants(geo) { // retire la compression pour pouvoir deformer librement
   const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(geo.attributes)) { if (!['position', 'normal', 'uv', 'color'].includes(k)) continue; const n = a.itemSize, o = new Float32Array(a.count * n), G = ['getX', 'getY', 'getZ', 'getW']; for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) o[i * n + j] = a[G[j]](i); g.setAttribute(k, new THREE.BufferAttribute(o, n)); }
   if (geo.index) g.setIndex(Array.prototype.slice.call(geo.index.array)); return g;
-}
-function fourrure(p, geo, long) {
-  const c = geo.attributes.color, ix = geo.index.array, garde = []; for (let i = 0; i < ix.length; i += 3) if (c.getW(ix[i]) > .02 && c.getW(ix[i + 1]) > .02 && c.getW(ix[i + 2]) > .02) garde.push(ix[i], ix[i + 1], ix[i + 2]); if (!garde.length) return null;
-  const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, geo.attributes[k]); g.setIndex(garde); const N = Q.fourrure;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, alphaToCoverage: true }); m.onBeforeCompile = s => { s.uniforms.lg = { value: long }; s.uniforms.nP = poils; m.userData.s = s;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float lg,nP;varying float vH;varying vec3 vP,vN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvH=(float(gl_InstanceID)+1.)/nP;vP=position*1000.;vN=normal;transformed+=(normal*vH+vec3(0.,-.45,0.)*vH*vH)*lg*color.a;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vH;varying vec3 vP,vN;${BRUIT}`).replace('#include <color_fragment>', `
-      { vec3 q=vP*.92;q.y+=vH*1.1;vec3 id=floor(q),f=fract(q)-.5;vec3 r=h33(id);vec3 d=f-(r-.5)*.55;d-=vN*dot(d,vN);float R=.60*(1.-vH*.86);float al=1.-smoothstep(R*.72,R*1.08,length(d));al*=1.-smoothstep(-.05,.05,vH-(.42+.62*r.y));if(al<.12)discard;diffuseColor.rgb*=vColor.rgb*mix(.70,1.10,vH)*(.94+.12*r.z);diffuseColor.a=al; }`); }; m.customProgramCacheKey = () => 'poil' + N;
-  const f = new THREE.InstancedMesh(g, m, N); for (let i = 0; i < N; i++) f.setMatrixAt(i, new THREE.Matrix4()); f.raycast = () => {}; f.frustumCulled = false; return f;
 }
 function morceaux(geo, max = 48) { // separe un maillage unique en blocs non relies
   const p = geo.attributes.position, n = p.count; if (n > 900000) return [geo]; const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = P.count, id = new Map(), v = new Int32Array(N); g.computeBoundingBox(); const d = g.boundingBox.getSize(V()).length() / 20000 || 1e-5; let k = 0;
@@ -49,13 +41,12 @@ export class Assemblage extends THREE.Group {
   ecarter(v = .85) { this.cParts = 0; this.cible = v; this.liberer(); fx.prise(); }
   parPartie() { this.cParts = 1; this.cible = this.places ? .32 : 0; this.liberer(); fx.prise(); }
   avancee(p) { const t = this.eclate * 1.6 - p.rang * .6; return lisse(0, 1, t); }
-  setPeau(k) { this.peau = k; for (const p of this.pieces) { if (p.meta.groupe !== 'Extérieur') continue; p.g.visible = k < 2; p.m.transparent = k === 1; p.m.opacity = k === 1 ? .16 : 1; p.m.depthWrite = k !== 1; p.m.needsUpdate = true; p.mesh.renderOrder = k === 1 ? 8 : 0; if (p.poil) p.poil.visible = k === 0; } }
-  setCoupe(v) { this.coupe = v; const on = v > .005; for (const p of this.pieces) for (const m of [p.m, p.poil?.material]) if (m) { const a = m.clippingPlanes?.length > 0; m.clippingPlanes = on ? [this.plan] : []; if (on) m.side = THREE.DoubleSide; if (a !== on) m.needsUpdate = true; } }
+  setPeau(k) { this.peau = k; for (const p of this.pieces) { if (p.meta.groupe !== 'Extérieur') continue; p.g.visible = k < 2; p.m.transparent = k === 1; p.m.opacity = k === 1 ? .16 : 1; p.m.depthWrite = k !== 1; p.m.needsUpdate = true; p.mesh.renderOrder = k === 1 ? 8 : 0; } }
+  setCoupe(v) { this.coupe = v; const on = v > .005; for (const p of this.pieces) for (const m of [p.m]) { const a = m.clippingPlanes?.length > 0; m.clippingPlanes = on ? [this.plan] : []; if (on) m.side = THREE.DoubleSide; if (a !== on) m.needsUpdate = true; } }
   remonter() { this.rassembler(); }
   survoler(p) { if (p === this.sur) return; for (const [q, k] of [[this.sur, 0], [p, 1]]) if (q?.m.emissive) { q.m.emissive.copy(k ? new THREE.Color('#1c7fa8') : q === this.sel ? new THREE.Color('#0d4a63') : q.em); q.m.emissiveIntensity = k ? .55 : 1; } this.sur = p; }
   choisir(p) { const a = this.sel; this.sel = p; if (a?.m.emissive && a !== this.sur) a.m.emissive.copy(a.em); emettre('piece', p); }
   animer(dt, t, tete, mains) {}
-  densite(n) { for (const p of this.pieces) if (p.poil) p.poil.count = n; }
   maj(dt, t, tete, mains) {
     this.eclate = amorti(this.eclate, this.cible, 5, dt); if (Math.abs(this.eclate - this.cible) < 5e-4) this.eclate = this.cible; this.parts = amorti(this.parts, this.cParts, 4.5, dt); if (Math.abs(this.parts - this.cParts) < 5e-4) this.parts = this.cParts; for (const g of this.G.values()) if (g.s) { g.s.visible = this.parts > .02; g.s.material.opacity = this.parts; } this.animer(dt, t, tete, mains);
     for (const p of this.pieces) { if (p.libre) { p.g.matrix.copy(p.libre); continue; } const e = this.avancee(p), M = p.g.matrix; M.copy(this.J[p.joint] || this.J['']); const k0 = e * (1 - .62 * this.parts), o = p.gr.off, q = this.parts; M.elements[12] += p.ec.x * k0 + o.x * q; M.elements[13] += p.ec.y * k0 + o.y * q; M.elements[14] += p.ec.z * k0 + o.z * q;
@@ -63,33 +54,74 @@ export class Assemblage extends THREE.Group {
     if (this.coupe > .005) { this.updateMatrixWorld(true); const b = this.boite, x = b.max.x - (b.max.x - b.min.x) * this.coupe; this.plan.set(V(-1, 0, 0), x).applyMatrix4(this.matrixWorld); }
   }
 }
+// ---------------------------------------------------------------- Zeus
+const CLES = ['avant_droite', 'avant_gauche', 'arriere_droite', 'arriere_gauche'], OS = ['', 'pan', 'tilt', 'oreille_droite', 'oreille_gauche', 'queue', 'queue2', 'queue3', ...CLES.map(k => 'hanche_' + k), ...CLES.map(k => 'genou_' + k), ...CLES.map(k => 'pied_' + k)];
+const COQUES = ['dos', 'ventre', 'tete_avant', 'tete_arriere', 'oreille_droite', 'oreille_gauche', 'queue', ...CLES.map(k => 'haut_patte_' + k), ...CLES.map(k => 'bas_patte_' + k)], VUS = /^(oeil_|paupieres_|camera|nez|dock_epaule)/, CACHE = 5; // calque vise par les mains mais pas dessine
+// Poses : penche (+ = poitrail vers le bas), hauteur, avance ; pieds : avance de chaque patte ; bras : pattes avant en l'air.
+// Tout passe par les 8 moteurs de pattes prevus (hanche et genou), les pieds restent au sol.
+export const POSES = {
+  affut: { nom: 'À l’affût', p: .10, y: -.026, z: .010, r: 0, t: -.08, o: -.10, q: -.10, f: [.050, .016, .014, -.036], b: 0, bh: 0, bg: 0 },
+  jeu: { nom: 'Jouer', p: .40, y: -.016, z: -.002, r: 0, t: -.12, o: .06, q: -.42, f: [.062, .046, -.008, -.018], b: 0, bh: 0, bg: 0 },
+  debout: { nom: 'Debout', p: 0, y: 0, z: 0, r: 0, t: 0, o: 0, q: 0, f: [0, 0, 0, 0], b: 0, bh: 0, bg: 0 },
+  assis: { nom: 'Assis', p: -.60, y: -.046, z: -.004, r: 0, t: -.03, o: 0, q: .55, f: [-.010, .004, .040, .036], b: 0, bh: 0, bg: 0 },
+  dresse: { nom: 'Dressé', p: -1.08, y: .022, z: -.036, r: 0, t: -.05, o: -.06, q: .50, f: [0, 0, .004, .028], b: 1, bh: -.30, bg: -.75 },
+};
+const NUM = ['p', 'y', 'z', 'r', 't', 'o', 'q', 'b', 'bh', 'bg'];
+async function peauLisse() { // maillage continu, plie par les articulations
+  const b = await fetch(`modeles/zeus_peau${Q.lod}.bin`).then(r => { if (!r.ok) throw new Error('peau introuvable'); return r.arrayBuffer(); }), h = new DataView(b).getUint32(0, true), e = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h))); let o = 4 + h; const lit = (T, n) => { const a = new T(b, o, n); o += a.byteLength; return a; };
+  const g = new THREE.BufferGeometry(), P = lit(Uint16Array, e.n * 4), C = lit(Uint16Array, e.n * 4), N = lit(Int8Array, e.n * 4), J = lit(Uint8Array, e.n * 4), W = lit(Uint8Array, e.n * 4), I = lit(Uint32Array, e.t), pos = new Float32Array(e.n * 3), id = new Float32Array(e.n); for (let i = 0; i < e.n; i++) { for (let k = 0; k < 3; k++) pos[i * 3 + k] = e.lo[k] + P[i * 4 + k] / 65535 * (e.hi[k] - e.lo[k]); id[i] = P[i * 4 + 3]; }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const nb = new THREE.InterleavedBuffer(N, 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nb, 3, 0, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('ij', new THREE.BufferAttribute(J, 4)); g.setAttribute('pj', new THREE.BufferAttribute(W, 4, true)); g.setAttribute('id', new THREE.BufferAttribute(id, 1)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  const u = { os: { value: OS.map(() => M4()) }, hv: { value: -1 }, sl: { value: -1 } }, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .74, metalness: 0 }); m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 os[20];attribute vec4 ij,pj;attribute float id;varying float vI;').replace('#include <beginnormal_vertex>', 'mat4 sk=os[int(ij.x)]*pj.x+os[int(ij.y)]*pj.y+os[int(ij.z)]*pj.z+os[int(ij.w)]*pj.w;vec3 objectNormal=mat3(sk)*normal;vI=id;').replace('#include <begin_vertex>', 'vec3 transformed=(sk*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float hv,sl;varying float vI;').replace('#include <aomap_fragment>', `
+      { float ao=vColor.a;reflectedLight.indirectDiffuse*=ao*mix(vec3(1.),vec3(1.12,.98,.90),1.-ao);reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.45,1.,ao);reflectedLight.directSpecular*=ao; }`).replace('#include <opaque_fragment>', `
+      { float nv=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=(diffuseColor.rgb*.75+.05)*pow(nv,3.2)*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)*4.*vColor.a; // duvet : un leger liseré clair, sans aucun poil
+        if(abs(vI-hv)<.5)outgoingLight+=vec3(.012,.10,.17);else if(abs(vI-sl)<.5)outgoingLight+=vec3(.005,.045,.08); }
+      #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'peau'; const M = new THREE.Mesh(g, m); M.raycast = () => {}; M.frustumCulled = false; M.u = u; return M;
+}
+function museau() { // truffe et bouche, posees sur la peau
+  const gl = (x, y, z) => V(x * .001, (z + 5) * .001, (58 - y) * .001), n = new THREE.SphereGeometry(.0066, 28, 18).scale(1.15, .78, .62).translate(0, .273, .1505), b = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-9, -88.2, 255.5], [-4.5, -91.2, 253.4], [0, -92.2, 256.6], [4.5, -91.2, 253.4], [9, -88.2, 255.5]].map(p => gl(...p))), 28, .00078, 8);
+  const m = new THREE.Mesh(mergeGeometries([n, b]), new THREE.MeshStandardMaterial({ color: '#17141c', roughness: .28 })); m.raycast = () => {}; m.matrixAutoUpdate = false; return m; }
 export class Zeus extends Assemblage {
   places = { 'Tête': [0, .27, .02], 'Cou': [0, .15, .02], 'Corps': [0, 0, 0], 'Patte avant droite': [-.17, -.005, .10], 'Patte avant gauche': [.17, -.005, .10], 'Patte arrière droite': [-.25, -.005, -.06], 'Patte arrière gauche': [.25, -.005, -.06], 'Queue': [.30, .16, -.08], 'Dock d’épaule': [.22, 0, .06] };
   partieDe(p) { const m = /(avant|arriere)_(droite|gauche)$/.exec(p.n); if (m) return `Patte ${m[1] === 'avant' ? 'avant' : 'arrière'} ${m[2]}`; if (/queue/.test(p.n)) return 'Queue'; if (p.n === 'dock_epaule') return 'Dock d’épaule'; if (p.joint === 'pan' || /^(servo_cou_rotation|roulement|collerette)$/.test(p.n)) return 'Cou'; if (/^(tilt|oeil|paupiere|oreille)/.test(p.joint)) return 'Tête'; return 'Corps'; }
   static async creer() {
-    const [g, d, gp] = await Promise.all([chargeur.loadAsync(`modeles/zeus${Q.lod}.glb`), fetch('modeles/zeus.json').then(r => r.json()), Q.lod ? chargeur.loadAsync('modeles/zeus_poil.glb') : null]); const coques = {}; if (gp) { gp.scene.updateMatrixWorld(true); gp.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, q = o; while (q && !d.pieces[n]) { q = q.parent; n = q?.name; } if (d.pieces[n]?.pelage && o.geometry.attributes.color) coques[n] = flottants(o.geometry).applyMatrix4(o.matrixWorld); }); } const z = new Zeus('Zeus'); z.titre = 'Zeus, prototype à quatre pattes'; z.pv = Object.fromEntries(Object.entries(d.pivots).map(([k, v]) => [k, V(...v)])); g.scene.updateMatrixWorld(true);
+    const [g, d, pl] = await Promise.all([chargeur.loadAsync(`modeles/zeus${Q.lod}.glb`), fetch('modeles/zeus.json').then(r => r.json()), peauLisse()]); const z = new Zeus('Zeus'); z.titre = 'Zeus, prototype à quatre pattes'; z.pv = Object.fromEntries(Object.entries(d.pivots).map(([k, v]) => [k, V(...v)])); g.scene.updateMatrixWorld(true);
     const L = []; g.scene.traverse(o => o.isMesh && L.push(o));
-    for (const o of L) { let n = o.name; let q = o; while (q && !d.pieces[n]) { q = q.parent; n = q?.name; } const meta = d.pieces[n]; if (!meta) { console.warn('piece inconnue', o.name); continue; } if (/^oeil_/.test(n)) meta.joint = n; const geo = flottants(o.geometry).applyMatrix4(o.matrixWorld); const poil = meta.pelage; const m = o.material; if (poil && geo.attributes.color) { m.vertexColors = true; } else if (geo.attributes.color) { geo.deleteAttribute('color'); m.vertexColors = false; }
-      const p = z.ajouter(n, geo, m, meta); if (poil && geo.attributes.color) { p.poil = fourrure(p, coques[n] || geo, n === 'collerette' || n === 'queue' ? .0145 : .0105); if (p.poil) p.g.add(p.poil); } if (n === 'anneau_led') z.led = p; }
-    z.reel = 1; z.boite = new THREE.Box3(V(-.13, 0, -.24), V(.13, .46, .15)); z.e = { pan: 0, tilt: 0, ex: 0, ey: 0, pau: 0, or: 0, orv: 0, qu: 0, clin: 2, sac: 1, sx: 0, sy: 0, pas: 0, marche: 0, joie: 0, cri: 6 }; return z.finir();
+    for (const o of L) { let n = o.name; let q = o; while (q && !d.pieces[n]) { q = q.parent; n = q?.name; } const meta = d.pieces[n]; if (!meta) { console.warn('piece inconnue', o.name); continue; } if (/^oeil_/.test(n)) meta.joint = n; const geo = flottants(o.geometry).applyMatrix4(o.matrixWorld), m = o.material, coque = meta.pelage && !!geo.attributes.color; if (coque) m.vertexColors = true; else if (geo.attributes.color) { geo.deleteAttribute('color'); m.vertexColors = false; }
+      const p = z.ajouter(n, geo, m, meta); if (coque) { p.m.roughness = .74; p.cache = true; } else p.cache = !VUS.test(n) && !meta.pelage; if (n === 'anneau_led') z.led = p; }
+    z.lisse = pl; pl.visible = false; z.nez = museau(); z.nez.visible = false; z.add(pl, z.nez); for (const k of CLES) { const av = k.startsWith('avant'), h = z.pv['hanche_' + k], n = z.pv['genou_' + k], f = V(n.x, .026, av ? .039 : -.083); z.pv['pied_' + k] = f; z.pat ??= {}; const a = [n.y - h.y, n.z - h.z], b = [f.y - n.y, f.z - n.z]; z.pat[k] = { h, n, f, la: Math.hypot(...a), lb: Math.hypot(...b), fa: Math.atan2(a[1], a[0]), fb: Math.atan2(b[1], b[0]), s: av ? 1 : -1, incl: 0 }; }
+    z.pv.queue2 = V(0, .186, -.176); z.pv.queue3 = V(0, .233, -.195); z.reel = 1; z.boite = new THREE.Box3(V(-.13, 0, -.24), V(.13, .46, .15)); z.e = { pan: 0, tilt: 0, ex: 0, ey: 0, pau: 0, or: 0, orv: 0, qu: 0, clin: 2, sac: 1, sx: 0, sy: 0, pas: 0, marche: 0, joie: 0, cri: 6 }; z.pose = POSES[etat.pose] ? etat.pose : 'jeu'; z.c = structuredClone({ ...POSES[z.pose], nom: 0 }); return z.finir();
   }
+  get ferme() { return this.peau === 0 && this.eclate < .002 && this.parts < .002 && this.coupe <= .005 && !this.pieces.some(p => p.libre || p.retour); }
+  habiller() { const f = this.ferme; if (f === this.lisse.visible) return; this.lisse.visible = this.nez.visible = f; for (const p of this.pieces) if (p.cache) p.mesh.layers.set(f ? CACHE : 0); }
+  survoler(p) { super.survoler(p); this.lisse.u.hv.value = p ? COQUES.indexOf(p.n) : -1; }
+  choisir(p) { super.choisir(p); this.lisse.u.sl.value = p ? COQUES.indexOf(p.n) : -1; }
+  setPose(n) { if (!POSES[n]) return; this.pose = n; etat.pose = n; this.marcher = false; }
+  patte(k, Ci, avance, leve) { // cheville posee a sa hauteur : renvoie les angles de hanche et de genou. Le pied, en mousse souple, reste a plat
+    const q = this.pat[k], t = V(q.f.x, q.f.y + leve, q.f.z + avance).applyMatrix4(Ci); let dy = t.y - q.h.y, dz = t.z - q.h.z, d = Math.hypot(dy, dz); const m = q.la + q.lb - .0006; if (d > m) { dy *= m / d; dz *= m / d; d = m; } d = Math.max(d, .034);
+    const y = Math.acos(Math.min(1, Math.max(-1, (q.la ** 2 + d * d - q.lb ** 2) / (2 * q.la * d)))), A = Math.atan2(dz, dy) + q.s * y, B = Math.atan2(dz - q.la * Math.sin(A), dy - q.la * Math.cos(A)), n = x => Math.atan2(Math.sin(x), Math.cos(x)), h = n(A - q.fa); return [h, n(B - q.fb - h)]; }
   animer(dt, t, tete, mains) {
     const e = this.e, k = (1 - lisse(0, .15, this.eclate)) * (1 - lisse(0, .3, this.parts)), viv = etat.vivant ? k : 0, J = this.J, pv = this.pv; const inv = M4().copy(this.matrixWorld).invert(); let ty = 0, tx = 0;
     if (tete) { const p = tete.clone().applyMatrix4(inv).sub(pv.tilt); ty = Math.atan2(p.x, p.z); tx = -Math.atan2(p.y - .07, Math.hypot(p.x, p.z)); if (Math.abs(ty) > 1.7) { ty = .35 * Math.sin(t * .31); tx = 0; } }
-    let car = 0; const crane = pv.tilt.clone().add(V(0, .1, 0)); for (const m of mains) { const d = m.clone().applyMatrix4(inv).distanceTo(crane); car = Math.max(car, 1 - lisse(.10, .17, d)); } e.joie = amorti(e.joie, car * viv, 3, dt); ronron(e.joie > .25 ? e.joie : 0);
+    let car = 0; if (mains.length) { const crane = V(0, .1, 0).add(pv.tilt).applyMatrix4(J.tilt || M4()); for (const m of mains) { const d = m.clone().applyMatrix4(inv).distanceTo(crane); car = Math.max(car, 1 - lisse(.10, .17, d)); } } e.joie = amorti(e.joie, car * viv, 3, dt); ronron(e.joie > .25 ? e.joie : 0);
     e.cri -= dt; if (e.cri < 0) { e.cri = 14 + Math.random() * 26; if (viv > .9 && Math.abs(ty) < 1.2 && etat.vivant) fx.cri(); }
     e.sac -= dt; if (e.sac < 0) { e.sac = .5 + Math.random() * 2.4; e.sx = (Math.random() - .5) * .16; e.sy = (Math.random() - .5) * .10; }
-    const P = Math.max(-1.1, Math.min(1.1, ty)), Tt = Math.max(-.42, Math.min(.38, tx)); e.pan = amorti(e.pan, P * .86 * viv, 3.4, dt); e.tilt = amorti(e.tilt, (Tt * .8 + .16 * e.joie) * viv, 3.2, dt); // les yeux d'abord, la tete ensuite
-    e.ex = amorti(e.ex, Math.max(-.5, Math.min(.5, (P - e.pan) + e.sx)) * viv, 22, dt); e.ey = amorti(e.ey, Math.max(-.32, Math.min(.32, (Tt - e.tilt) + e.sy)) * viv, 22, dt);
+    // pose : on glisse doucement de l'une a l'autre ; robot ouvert ou en marche, il se tient droit
+    e.marche = amorti(e.marche, (this.marcher ? 1 : 0) * viv, 3, dt); e.pas += dt * 6.2; const w = e.marche, A = POSES[this.marcher ? 'debout' : this.pose], D = POSES.debout, c = this.c; for (const n of NUM) c[n] = amorti(c[n], D[n] + (A[n] - D[n]) * k, 5, dt); for (let i = 0; i < 4; i++) c.f[i] = amorti(c.f[i], A.f[i] * k, 5, dt);
+    const vie = (1 - w) * viv, jeu = this.pose === 'jeu' ? 1 : .35, tilt0 = c.p + (.012 * Math.sin(t * 1.9) + .010 * Math.sin(t * .83)) * vie * (1 - .6 * c.b);
+    const P = Math.max(-1.1, Math.min(1.1, ty)), Tt = Math.max(-.5, Math.min(.42, tx)); e.pan = amorti(e.pan, P * .82 * viv, 3.4, dt); e.tilt = amorti(e.tilt, Math.max(-.85, Math.min(1.05, (Tt * .75 + .14 * e.joie) * viv + c.t - c.p)), 4, dt); // les yeux d'abord, la tete ensuite
+    e.ex = amorti(e.ex, Math.max(-.5, Math.min(.5, (P - e.pan) + e.sx)) * viv, 22, dt); e.ey = amorti(e.ey, Math.max(-.32, Math.min(.32, (Tt - e.tilt - c.p) + e.sy)) * viv, 22, dt);
     e.clin -= dt; if (e.clin < -.22) e.clin = 3 + Math.random() * 5; const cl = e.clin < 0 ? Math.sin(Math.min(1, -e.clin / .22) * Math.PI) : 0; const f = Math.max(cl, e.joie * .92) * viv; e.pau = f;
-    if (Math.random() < dt * .6) e.orv = Math.random() < .5 ? 0 : (Math.random() - .5) * .5; e.or = amorti(e.or, e.orv * viv, 9, dt); e.marche = amorti(e.marche, (this.marcher ? 1 : 0) * viv, 3, dt); e.pas += dt * 6.2; const w = e.marche, resp = Math.sin(t * 1.9) * .0016 * viv;
-    const rot = (n, piv, rx = 0, ry = 0, rz = 0, par) => { const R = M4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); const m = M4().makeTranslation(piv).multiply(R).multiply(M4().makeTranslation(piv.clone().negate())); J[n] = par ? M4().multiplyMatrices(par, m) : m; };
-    const C = M4().makeRotationFromEuler(new THREE.Euler(.018 * Math.sin(e.pas * 2) * w, .03 * Math.sin(e.pas) * w, .035 * Math.sin(e.pas) * w)); C.elements[13] = resp + .004 * Math.abs(Math.sin(e.pas)) * w; J[''] = C;
-    rot('pan', pv.pan, 0, e.pan, 0, C); rot('tilt', pv.tilt, e.tilt, 0, .10 * e.joie * Math.sin(t * .9) + .02 * Math.sin(t * .7) * viv, J.pan); for (const o of ['oeil_droit', 'oeil_gauche']) rot(o, pv[o], e.ey, e.ex, 0, J.tilt);
-    rot('paupiere_h', pv.paupiere, (.10 + 1.02 * f) * viv, 0, 0, J.tilt); rot('paupiere_b', pv.paupiere, -.62 * f, 0, 0, J.tilt); rot('oreille_droite', pv.oreille_droite, -.55 * e.joie + e.or, .25 * e.or, .45 * e.joie + .04 * Math.sin(t * 1.3) * viv, J.tilt); rot('oreille_gauche', pv.oreille_gauche, -.55 * e.joie - e.or * .6, 0, -.45 * e.joie - .04 * Math.sin(t * 1.1) * viv, J.tilt);
-    rot('queue', pv.queue, 0, (Math.sin(t * (2 + 9 * Math.min(1, e.joie + w * .3))) * (.18 + .3 * e.joie + .12 * w)) * viv, 0, C);
-    for (const [n, ph] of [['avant_droite', 0], ['arriere_gauche', .25], ['avant_gauche', Math.PI], ['arriere_droite', Math.PI + .25]]) { const a = e.pas + ph; rot('hanche_' + n, pv['hanche_' + n], -.34 * Math.sin(a) * w, 0, 0, C); rot('genou_' + n, pv['genou_' + n], (.10 + .55 * Math.max(0, Math.cos(a))) * w, 0, 0, J['hanche_' + n]); }
+    if (Math.random() < dt * .6) e.orv = Math.random() < .5 ? 0 : (Math.random() - .5) * .5; e.or = amorti(e.or, e.orv * viv, 9, dt);
+    const rot = (n, piv, rx = 0, ry = 0, rz = 0, par) => { const R = M4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); const m = M4().makeTranslation(piv).multiply(R).multiply(M4().makeTranslation(-piv.x, -piv.y, -piv.z)); J[n] = par ? M4().multiplyMatrices(par, m) : m; };
+    rot('', V(0, .152, -.028), tilt0 + .018 * Math.sin(e.pas * 2) * w, (.03 * Math.sin(e.pas) * w) + .030 * jeu * Math.sin(t * 5.2) * Math.max(0, Math.sin(t * .47)) * vie, c.r + .035 * Math.sin(e.pas) * w + .012 * Math.sin(t * .61) * vie); const C = J['']; C.elements[13] += c.y + (.0018 * Math.sin(t * 1.9)) * vie + .003 * Math.abs(Math.sin(e.pas)) * w; C.elements[14] += c.z; const Ci = M4().copy(C).invert();
+    rot('pan', pv.pan, 0, e.pan, 0, C); rot('tilt', pv.tilt, e.tilt, 0, .10 * e.joie * Math.sin(t * .9) + (.03 * Math.sin(t * .7) + .05 * Math.sin(t * .23)) * viv, J.pan); for (const o of ['oeil_droit', 'oeil_gauche']) rot(o, pv[o], e.ey, e.ex, 0, J.tilt);
+    rot('paupiere_h', pv.paupiere, (.02 + 1.10 * f) * viv, 0, 0, J.tilt); rot('paupiere_b', pv.paupiere, -.62 * f, 0, 0, J.tilt); rot('oreille_droite', pv.oreille_droite, -.55 * e.joie + e.or + c.o, .25 * e.or, .45 * e.joie + .04 * Math.sin(t * 1.3) * viv, J.tilt); rot('oreille_gauche', pv.oreille_gauche, -.55 * e.joie - e.or * .6 + c.o, 0, -.45 * e.joie - .04 * Math.sin(t * 1.1) * viv, J.tilt);
+    const vq = 2 + 9 * Math.min(1, e.joie + w * .3 + (this.pose === 'jeu' ? .45 * vie : 0)), aq = (.16 + .3 * e.joie + .12 * w) * viv; e.fq = (e.fq || 0) + dt * vq; rot('queue', pv.queue, c.q, Math.sin(e.fq) * aq, 0, C); rot('queue2', pv.queue2, -.35 * c.q, Math.sin(e.fq - .7) * aq * .9, 0, J.queue); rot('queue3', pv.queue3, -.2 * c.q, Math.sin(e.fq - 1.4) * aq * .8, 0, J.queue2);
+    CLES.forEach((n, i) => { const ph = [0, Math.PI, Math.PI + .25, .25][i], a = e.pas + ph; let [h, g] = this.patte(n, Ci, c.f[i] - .030 * Math.sin(a) * w, .020 * Math.max(0, Math.cos(a)) * w); if (i < 2 && c.b > .001) { const bat = .10 * Math.sin(t * 2.3 + i * 1.7) * vie; h += (c.bh + bat - h) * c.b; g += (c.bg + bat - g) * c.b; } rot('hanche_' + n, pv['hanche_' + n], h, 0, 0, C); rot('genou_' + n, pv['genou_' + n], g, 0, 0, J['hanche_' + n]); rot('pied_' + n, pv['pied_' + n], i < 2 ? -(tilt0 + h + g) * (1 - c.b) + .35 * c.b : -(tilt0 + h + g), 0, 0, J['genou_' + n]); });
     if (this.led?.m.emissive && this.led !== this.sur && this.led !== this.sel) { this.led.m.emissive.set(e.joie > .3 ? '#ff9a4a' : '#27e6ff'); this.led.m.emissiveIntensity = (.10 + .10 * Math.sin(t * 1.9)) * viv; }
+    this.habiller(); if (this.lisse.visible) { this.nez.matrix.copy(J.tilt); this.nez.matrixWorldNeedsUpdate = true; OS.forEach((n, i) => this.lisse.u.os.value[i].copy(J[n])); }
   }
 }
 const ext = n => n.toLowerCase().split('.').pop();

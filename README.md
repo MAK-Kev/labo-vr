@@ -7,8 +7,21 @@
 
 **Sans PC ni Link :** ouvre https://mak-kev.github.io/labo-vr/ dans le navigateur du casque. Décors, Zeus et modèles marchent, avec les mains ou les manettes. La première ouverture télécharge environ 40 Mo. Les vraies réponses de JARVIS et les fenêtres du PC demandent le PC allumé (point 3).
 
-## Netteté
-Dans le casque : panneau de gauche, onglet **Image**. « Automatique » part net et s'allège si le casque n'arrive plus à suivre, « Maximale » ne baisse jamais, « Fluide » économise la batterie. Si un panneau devient noir ou décalé, mets « Textes ultra nets » sur non.
+## Graphismes
+Dans le casque : panneau de gauche, onglet **Graphismes**. Les mêmes réglages sont sur la page, avant d'entrer. Tout est gardé pour la fois suivante.
+- **Quatre niveaux** : Fluide, Équilibré, Beau (au départ), Ultra.
+- **À ta façon** : résolution, bords allégés, images par seconde, contours lissés, reflets, vitre et pluie, relief, netteté de biais, textes ultra nets, filtre de netteté.
+- **Alléger si ça saccade** : baisse seulement la résolution quand le casque ne suit plus, puis la remonte. Mets « Non » pour garder ton réglage quoi qu'il arrive.
+- **Afficher le compteur** : montre les images par seconde et la part d'images en retard. Vise moins de 5 % en retard.
+- Un panneau devient noir ou décalé ? Mets « Textes ultra nets » sur non.
+
+## Zeus
+Onglet **Modèle** : cinq poses (À l'affût, Jouer, Debout, Assis, Dressé), peau lisse, transparent ou squelette. Tu peux aussi le dire à JARVIS : « Zeus, assis ». Les poses n'utilisent que les 8 moteurs de pattes prévus. Les pieds restent à plat grâce à une cheville souple, à prévoir sur le vrai robot.
+
+## Link met trop longtemps à ouvrir la VR
+Avec Link, Chrome et Edge peuvent mettre 1 à 2 minutes. Le logo qui tourne dans le casque est normal : garde le casque et ne ferme rien. Pour éviter l'attente :
+- **Sans Link** : point 3 ci-dessus. Tu gardes JARVIS et les fenêtres du PC.
+- **Avec Link** : ferme l'atelier et lance **Demarrer VR rapide.bat**. Il ouvre une fenêtre à part sans la protection « bac à sable » du navigateur, qui est sans doute ce que Link attend. Il t'explique le risque et te demande ton accord à chaque fois. Cette fenêtre ne peut ouvrir que l'atelier.
 
 ## Ma vraie pièce (casque seul)
 Sur la page, touche « Entrer dans ma vraie pièce ». Onglet **Ambiance** : « Poser sur un meuble », vise ton bureau, puis pince ou appuie sur la gâchette. Zeus garde sa place à la visite suivante ; « Oublier la place » l'efface. « Vrais objets devant » cache Zeus derrière tes mains et tes objets ; il s'active à l'entrée suivante.

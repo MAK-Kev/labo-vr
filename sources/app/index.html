@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Atelier VR</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Atelier VR</title><link rel="icon" href="data:,">
 <style>
 @font-face{font-family:"Space Grotesk";src:url(polices/space-grotesk-latin-400-normal.woff2);font-weight:400}@font-face{font-family:"Space Grotesk";src:url(polices/space-grotesk-latin-600-normal.woff2);font-weight:600}
 :root{--a:#27e6ff;--f:rgba(10,13,22,.86);--t:#eef3fa;--g:#a3b0c2}:root[data-monde=chalet]{--f:rgba(30,20,14,.88)}
@@ -17,6 +17,8 @@ ul{list-style:none;margin:0 0 10px;padding:0}li{display:flex;align-items:center;
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#saisie{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;border:0;font-size:16px}
 #masquer{position:fixed;right:16px;top:16px;background:var(--f)}.nu #accueil,.xr #accueil,.xr #masquer{display:none}
 #voile{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);min-width:260px;padding:14px 18px;border-radius:14px;background:var(--f)}#voile div{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}#voile-b{display:block;height:100%;width:0;background:var(--a);transition:width .2s}[hidden]{display:none!important}
+.reg{padding:12px 0;border-top:1px solid rgba(255,255,255,.10)}.reg small{display:block;margin-top:6px;line-height:1.4}.nomr{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}.seg{display:flex;gap:6px}.seg button{flex:1;min-height:40px;padding:8px 4px;font-size:15px}input[type=range]{width:100%;height:28px;accent-color:var(--a)}details{margin-top:12px}summary{cursor:pointer;padding:8px 0;font-weight:600}#graph details{margin-top:8px}#graph .large{margin-top:8px}h2 span.gris{font-weight:400;font-size:15px}
+#ouverture{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,90vw);padding:26px 28px;border-radius:20px;background:#fff;color:#14121c;z-index:5}#ouverture b{font-size:22px}#ouv-t{float:right;font-size:22px;font-variant-numeric:tabular-nums}#ouverture div{height:8px;border-radius:4px;background:#e3e1ea;margin:16px 0;overflow:hidden}#ouv-b{display:block;height:100%;width:0;background:#14121c;transition:width .5s linear}#ouverture p{margin:0}
 #note{position:fixed;left:50%;top:18px;transform:translateX(-50%);max-width:min(560px,90vw);padding:12px 18px;border-radius:14px;background:#fff;color:#14121c}
 </style>
 </head>
@@ -26,9 +28,10 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#saisie{positi
 <h1>Atelier VR</h1>
 <p class="gris">Regarde autour avec la souris, attrape une pièce de Zeus, puis passe dans le casque.</p>
 <button id="entrer" disabled>Vérification</button><button id="entrer-piece" class="large" style="margin-top:10px" hidden>Entrer dans ma vraie pièce</button><p id="aide-casque" class="gris" style="margin-top:8px"></p>
+<details id="lent" hidden><summary>Trop long avec Link ?</summary><p class="gris">Link met 1 à 2 minutes à ouvrir la VR de Chrome ou d’Edge : c’est un défaut connu entre Link et la protection de ces navigateurs, pas ta connexion. Deux solutions :</p><p class="gris"><b>Sans Link.</b> Mets le casque, ouvre son navigateur et va à l’adresse affichée plus bas, dans « JARVIS ». Tu gardes JARVIS et les fenêtres du PC.</p><p class="gris"><b>Avec Link.</b> Ferme cette page et lance « Demarrer VR rapide.bat », à côté de Demarrer.bat. Il explique ce qu’il change avant de commencer.</p></details>
 <button id="chrome" class="large" hidden>Ouvrir dans Chrome ou Edge</button>
 <h2>Décor</h2><div class="duo"><button data-monde-b="atelier">Atelier cyberpunk</button><button data-monde-b="chalet">Chalet de nuit</button></div>
-<h2>Netteté</h2><div class="trio"><button data-q="auto">Auto</button><button data-q="max">Maximale</button><button data-q="fluide">Fluide</button></div>
+<h2>Graphismes <span id="graph-mode" class="gris"></span></h2><section id="graph"></section>
 <h2>Modèles 3D</h2><p class="gris">Ouvert : <span id="modele-nom">Zeus</span></p><ul id="modeles"></ul>
 <label class="fichier large">Ajouter un modèle<input type="file" id="fichiers" multiple accept=".glb,.gltf,.bin,.obj,.mtl,.fbx,.stl,image/*"></label>
 <p class="gris" style="margin-top:8px">.glb, .gltf, .obj, .fbx ou .stl. Pour un export Roblox, sélectionne tous les fichiers ensemble. Rien n’est envoyé sur Internet.</p>
@@ -38,7 +41,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#saisie{positi
 <h2>Commandes dans le casque</h2><p class="gris">Mains nues ou manettes, au choix : pose les manettes et l’atelier suit tes mains. Gâchette ou pincement : attraper une pièce, toucher un bouton. Poignée : déplacer tout le modèle, avec les deux mains pour l’agrandir. Deux pincements, ou deux gâchettes, mains proches puis écartées : ouvrir le robot. Rapprocher : le refermer. Boule de JARVIS : cacher ou afficher son panneau. Bouton A ou X : afficher ou cacher les panneaux. Joystick gauche : avancer d’un pas. Joystick droit : tourner.</p>
 <p><a href="credits.html" style="color:var(--g)">Crédits et licences</a></p>
 </main>
-<button id="masquer">Masquer le menu</button><div id="voile"><span id="voile-txt">Chargement</span><div><span id="voile-b"></span></div></div><div id="note" role="status" hidden></div>
+<button id="masquer">Masquer le menu</button><div id="voile"><span id="voile-txt">Chargement</span><div><span id="voile-b"></span></div></div><div id="note" role="status" hidden></div><div id="ouverture" role="status" hidden><b>Link ouvre la VR</b><span id="ouv-t" aria-hidden="true"></span><div><span id="ouv-b"></span></div><p id="ouv-s"></p></div>
 <textarea id="saisie" aria-label="Message à JARVIS" autocomplete="off"></textarea>
 <script type="module" src="app.js"></script>
 </body>

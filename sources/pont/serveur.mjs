@@ -1,6 +1,6 @@
 // Pont de l'Atelier VR : sert l'appli, relie JARVIS a Claude Code et transmet les fenetres du PC au casque.
 // Aucune dependance. Tout reste sur ton PC et ton reseau local.
-import http from 'node:http'; import https from 'node:https'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto'; import { spawn, execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import http from 'node:http'; import https from 'node:https'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto'; import { spawn, execFile } from 'node:child_process'; import readline from 'node:readline/promises'; import { fileURLToPath } from 'node:url';
 import { certificat } from './certificat.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url)), SITE = path.join(ICI, '..', 'site'), DON = path.join(ICI, '..', 'reglages'), MOD = path.join(ICI, '..', 'modeles'), CARNET = path.join(ICI, '..', 'jarvis'), WIN = process.platform === 'win32'; for (const d of [DON, MOD, CARNET]) fs.mkdirSync(d, { recursive: true });
 const lire = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(DON, f), 'utf8')); } catch { return d; } }, ecrire = (f, o) => fs.writeFileSync(path.join(DON, f), JSON.stringify(o, null, 2), { mode: 0o600 });
@@ -13,7 +13,7 @@ async function trouverClaude() { const h = os.homedir(), c = [conf.claude, path.
 const CONSIGNE = `Tu es JARVIS, l'assistant de Jhonn, dans son Atelier VR (casque Meta Quest 3). Tes réponses sont lues à voix haute : réponds en français, en 1 à 4 phrases courtes, sans markdown, sans liste, sans emoji, sauf s'il demande du détail. S'il t'écrit en anglais, réponds en anglais et corrige gentiment ses erreurs. Sois honnête : si tu ne sais pas ou si tu n'as pas vérifié, dis-le.
 Quand il touche « Regarde », tu reçois une photo de ce qu'il a devant lui.
 Tu n'as pas accès à ses discussions claude.ai. Pour ça, il ouvre claude.ai dans une fenêtre du PC affichée dans l'atelier. Tu peux lire les fichiers de ton dossier et des dossiers autorisés, et chercher sur le web, mais pas modifier de fichiers.
-Tu peux piloter l'espace en ajoutant à la fin de ta réponse une ou plusieurs balises, seulement si c'est utile ou demandé : [[monde=atelier]] [[monde=chalet]] [[monde=reel]] [[eclate=0..1]] [[parties=1 pour ranger par partie, 0 pour rassembler]] [[peau=0 fourrure, 1 transparent, 2 squelette]] [[marche=1 ou 0]] [[minuteur=minutes]] [[musique=0..1]] [[piece=nom exact d'une pièce]].`;
+Tu peux piloter l'espace en ajoutant à la fin de ta réponse une ou plusieurs balises, seulement si c'est utile ou demandé : [[monde=atelier]] [[monde=chalet]] [[monde=reel]] [[eclate=0..1]] [[parties=1 pour ranger par partie, 0 pour rassembler]] [[peau=0 peau lisse, 1 transparent, 2 squelette]] [[pose=affut|jeu|debout|assis|dresse]] [[marche=1 ou 0]] [[minuteur=minutes]] [[musique=0..1]] [[piece=nom exact d'une pièce]].`;
 let enCours = 0;
 function jarvis(req, res, b) {
   if (!claude) return fin(res, 503, 'Claude Code introuvable'); if (enCours >= 2) return fin(res, 429, 'JARVIS répond déjà à une demande'); const texte = String(b.texte || '').slice(0, 8000), ctx = b.contexte ? JSON.stringify(b.contexte).slice(0, 6000) : ''; if (!texte.trim()) return fin(res, 400, 'Demande vide'); let vue = null; const im = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/.exec(b.image || ''); if (im) { const d = path.join(CARNET, 'vues'); fs.mkdirSync(d, { recursive: true }); vue = path.join(d, 'vue-' + crypto.randomUUID() + '.jpg'); fs.writeFileSync(vue, Buffer.from(im[1], 'base64'), { mode: 0o600 }); }
@@ -26,6 +26,23 @@ function jarvis(req, res, b) {
 }
 // --- navigateur capable de VR (Opera GX et Firefox ne le sont pas)
 function navigateur() { if (!WIN) return null; const E = process.env, L = []; for (const b of [E.ProgramFiles, E['ProgramFiles(x86)'], E.LOCALAPPDATA]) if (b) L.push(['Chrome', path.join(b, 'Google', 'Chrome', 'Application', 'chrome.exe')]); for (const b of [E['ProgramFiles(x86)'], E.ProgramFiles]) if (b) L.push(['Edge', path.join(b, 'Microsoft', 'Edge', 'Application', 'msedge.exe')]); return L.find(x => existe(x[1])) || null; }
+const RAPIDE = process.argv.includes('--rapide');
+// Ouverture rapide : fenetre a part, sans le bac a sable du navigateur (c'est lui que Link attend 1 a 2 minutes). Seulement si la personne dit oui,
+// et cette fenetre ne peut joindre que ce PC et le service de dictee : aucune autre page web ne s'y ouvre.
+function ouvrirRapide(u) { const n = navigateur(); if (!n) return null; const L = ['--user-data-dir=' + path.join(DON, 'fenetre-vr'), '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--disable-extensions', '--disable-sync', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1 , EXCLUDE speech.platform.bing.com , EXCLUDE *.speech.microsoft.com , EXCLUDE www.google.com', '--app=' + u + '/?rapide']; spawn(n[1], L, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); return n[0]; }
+async function accord() { console.log(`
+  OUVERTURE RAPIDE DE LA VR
+
+  Avec Link, Chrome et Edge mettent souvent 1 à 2 minutes à ouvrir la VR.
+  La cause la plus probable : Link attend leur « bac à sable », la protection
+  qui isole les pages web du reste du PC.
+
+  Si tu dis oui, l'atelier s'ouvre dans une fenêtre à part, SANS cette protection.
+  Ce que ça change : une page piégée ouverte dans cette fenêtre aurait plus de
+  pouvoir sur ton PC. Pour limiter ce risque, la fenêtre ne peut ouvrir que
+  l'atelier, qui est sur ton PC. Ton navigateur habituel garde sa protection.
+  Ne t'en sers que pour l'atelier, et ferme-la quand tu as fini.
+`); const r = readline.createInterface({ input: process.stdin, output: process.stdout }), q = await r.question('  Ouvrir sans cette protection ? (o/n) '); r.close(); return /^o(ui)?$/i.test(q.trim()); }
 function ouvrir(u) { const n = navigateur(); if (n) spawn(n[1], ['--new-window', u], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); return n?.[0]; }
 // --- voix Windows, si le navigateur n'en a pas
 let voixOk = false; const PS = 'Add-Type -AssemblyName System.Speech;$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;$v=$s.GetInstalledVoices()|?{$_.VoiceInfo.Culture.Name -like "fr*"}|select -First 1;';
@@ -53,6 +70,6 @@ async function traiter(q, res) {
   if (q.method !== 'GET' && q.method !== 'HEAD') return fin(res, 405, ''); if (P.startsWith('/modeles-pc/')) return servir(res, MOD, P.slice(12)); servir(res, SITE, P === '/' ? 'index.html' : P.slice(1));
 }
 const gere = (q, r) => traiter(q, r).catch(e => { console.error(e.message); fin(r, 500, 'Erreur'); });
-claude = await trouverClaude(); const url = `http://localhost:${conf.port}`; const occupe = p => e => { console.log(e.code === 'EADDRINUSE' ? `  Le port ${p} est déjà pris : l'atelier tourne peut-être déjà. Ouvre ${url}` : '  ' + e.message); };
-http.createServer(gere).on('error', occupe(conf.port)).listen(conf.port, '127.0.0.1', () => { console.log(`\n  ATELIER VR\n\n  Sur ce PC, casque relié par Link :  ${url}`); console.log(claude ? '  JARVIS : Claude Code trouvé' : '  JARVIS : Claude Code introuvable. Le reste de l’appli marche quand même.'); if (WIN && !process.argv.includes('--silence')) { const n = ouvrir(url); if (n) console.log(`  La page s'ouvre dans ${n}. N'utilise pas Opera GX : il ne gère pas le casque.`); else spawn('cmd.exe', ['/c', 'start', '', url], { windowsHide: true, detached: true }).unref(); } });
+claude = await trouverClaude(); const url = `http://localhost:${conf.port}`; const vite = RAPIDE && WIN && await accord(), lancerPage = () => vite ? ouvrirRapide(url) : ouvrir(url); const occupe = p => e => { if (e.code === 'EADDRINUSE' && p === conf.port && vite) { lancerPage(); console.log(`\n  L'atelier tournait déjà : la fenêtre VR s'ouvre.\n`); return; } console.log(e.code === 'EADDRINUSE' ? `  Le port ${p} est déjà pris : l'atelier tourne peut-être déjà. Ouvre ${url}` : '  ' + e.message); };
+http.createServer(gere).on('error', occupe(conf.port)).listen(conf.port, '127.0.0.1', () => { console.log(`\n  ATELIER VR\n\n  Sur ce PC, casque relié par Link :  ${url}`); console.log(claude ? '  JARVIS : Claude Code trouvé' : '  JARVIS : Claude Code introuvable. Le reste de l’appli marche quand même.'); if (WIN && !process.argv.includes('--silence')) { const n = lancerPage(); if (n) console.log(vite ? `  La fenêtre VR s'ouvre dans ${n}. Une barre « indicateur non pris en charge » peut s'afficher, c'est normal.` : `  La page s'ouvre dans ${n}. N'utilise pas Opera GX : il ne gère pas le casque.`); else spawn('cmd.exe', ['/c', 'start', '', url], { windowsHide: true, detached: true }).unref(); } });
 if (conf.sansFil) { let c = lire('certificat.json', null); const ips = adresses(); if (!c || Date.now() > c.fin || ips.some(i => !c.ips.includes(i))) { c = certificat([...new Set([...ips, ...(c?.ips || [])])].slice(0, 12)); ecrire('certificat.json', c); } https.createServer({ key: c.cle, cert: c.cert }, gere).on('error', occupe(conf.portCasque)).listen(conf.portCasque, '0.0.0.0', () => { console.log('\n  Casque sans fil, sur le même Wi-Fi :'); for (const i of ips) console.log(`     https://${i}:${conf.portCasque}`); console.log(`     Code : ${conf.code}\n     Le navigateur du casque affiche un avertissement la première fois : c'est normal,\n     le certificat est fabriqué par ton propre PC. Avancé, puis Continuer.\n\n  Laisse cette fenêtre ouverte. Ferme-la pour tout arrêter.\n`); }); }

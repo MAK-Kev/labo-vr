@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { Q, etat, tex, BRUIT, halo, amorti, KL } from './base.js';
+import { Q, etat, tex, TEXTURES, BRUIT, halo, amorti, KL } from './base.js';
 const PI = Math.PI;
 export const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(KL);
 // nom -> [texture, teinte, rugosite, metal, relief]
@@ -28,10 +28,10 @@ const U = { t: { value: 0 }, uA: { value: 1 }, uB: { value: 1 }, pluie: { value:
 export const uniforms = U;
 function patch(m, lm, w) {
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { lmB: { value: lm.B }, uA: U.uA, uB: U.uB, uDir: { value: new THREE.Vector3(...w.dir).normalize() }, bMin: { value: new THREE.Vector3(...w.boite[0]) }, bMax: { value: new THREE.Vector3(...w.boite[1]) }, bPos: { value: w.centre }, uPres: w.present });
+    Object.assign(s.uniforms, { lmB: { value: lm.B }, uA: U.uA, uB: U.uB, uDir: { value: new THREE.Vector3(...w.dir).normalize() }, bMin: { value: new THREE.Vector3(...w.boite[0]) }, bMax: { value: new THREE.Vector3(...w.boite[1]) }, bPos: { value: w.centre }, envC: w.cube });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
     const debut = THREE.ShaderChunk.lights_fragment_begin.replace(/NUM_(DIR|SPOT|POINT|RECT_AREA|HEMI)_LIGHTS/g, '0').replace('getAmbientLightIrradiance( ambientLightColor )', 'vec3(0.)');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform sampler2D lmB;uniform float uA,uB;uniform vec3 uDir,bMin,bMax,bPos;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform sampler2D lmB;uniform samplerCube envC;uniform float uA,uB;uniform vec3 uDir,bMin,bMax,bPos;')
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/reflectVec = inverseTransformDirection\( reflectVec, viewMatrix \);/, `reflectVec = inverseTransformDirection( reflectVec, viewMatrix );
         { vec3 a=(bMax-vWP)/reflectVec,b=(bMin-vWP)/reflectVec,c=max(a,b);float d=max(min(min(c.x,c.y),c.z),0.);reflectVec=normalize(vWP+reflectVec*d-bPos); }`))
       .replace('#include <lights_fragment_begin>', debut)
@@ -42,16 +42,22 @@ function patch(m, lm, w) {
           rel=clamp(1.+1.15*dot(normal-nonPerturbedNormal,(viewMatrix*vec4(uDir,0.)).xyz),.35,1.7);
         #endif
         vec3 lm=(lA+lB)*rel; irradiance+=lm;
-        #if defined( USE_ENVMAP )
+        #if defined( USE_ENVMAP ) && REFLETS > 0
           float oc=clamp(dot(lm,vec3(.33))*1.6+.06,0.,1.);
-          radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*oc;
+          #if REFLETS == 2
+            radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*oc;
+          #else // une seule lecture d'image au lieu du filtrage complet
+            float rg=material.roughness;vec3 rv=inverseTransformDirection(normalize(mix(reflect(-geometryViewDir,geometryNormal),geometryNormal,rg*rg)),viewMatrix);
+            { vec3 a=(bMax-vWP)/rv,b=(bMin-vWP)/rv,c=max(a,b);float d=max(min(min(c.x,c.y),c.z),0.);rv=vWP+rv*d-bPos; }
+            radiance+=textureLod(envC,rv,clamp(${(7.4 + Math.log2(Q.env / 256)).toFixed(2)}+2.*log2(rg),0.,${(6.5 + Math.log2(Q.env / 256)).toFixed(2)})).rgb*oc;
+          #endif
         #endif`).replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(any(isnan(gl_FragColor.rgb)))gl_FragColor.rgb=vec3(0.);gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(40.));');
   };
   m.customProgramCacheKey = () => 'lm' + lm.kA + lm.kB;
 }
 const shVerre = (w, vue) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { t: U.t, k: U.pluie, vue: { value: vue }, env: { value: null }, dim: { value: new THREE.Vector2(w.fenetre[3], w.fenetre[4]) }, expo: { value: w.vueExpo } },
-  defines: Q.lod ? { LEGER: 1 } : {}, vertexShader: 'varying vec2 u;varying vec3 p;void main(){u=vec2(uv.x,1.-uv.y);vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
+  defines: etat.g.vitre < 2 ? { LEGER: 1 } : {}, vertexShader: 'varying vec2 u;varying vec3 p;void main(){u=vec2(uv.x,1.-uv.y);vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
   fragmentShader: `varying vec2 u;varying vec3 p;uniform float t,k,expo;uniform sampler2D vue;uniform samplerCube env;uniform vec2 dim;${BRUIT}
   // gouttes : renvoie normale xy, masque
   vec3 coule(vec2 q,float s,float v){q*=s;vec2 g=vec2(q.x,q.y*.28);float c=floor(g.x);float o=h11(c*7.3);g.y+=t*v*(.55+.9*h11(c*3.1))*.13+o*11.;vec2 id=floor(g);vec2 f=fract(g)-.5;vec2 r=h22(id+c);
@@ -87,12 +93,12 @@ function composantes(geo) { // centres des petits objets lumineux
 const cache = {};
 export async function chargerMonde(nom, renderer, suivi) {
   if (cache[nom]) return cache[nom];
-  const w = MONDES[nom]; w.centre = new THREE.Vector3(0, 1.35, -.6); w.present = { value: 1 };
+  const w = MONDES[nom]; w.centre = new THREE.Vector3(0, 1.35, -.6); w.cube = { value: null };
   const g = new THREE.Group(); g.name = nom;
   const noms = w.tex; // seulement les matieres presentes dans ce decor
   const lum = ['aA', 'aB', 'bA', 'bB'].map(k => tex(`mondes/${nom}_${k}.webp`, { srgb: true, rep: false }));
   const [ech, gltf, vue, , ...lms] = await Promise.all([fetch(`mondes/${nom}.json`).then(r => r.json()), chargeur.loadAsync(`mondes/${nom}${Q.lod}.glb`, e => suivi?.(e.loaded, e.total)), tex(`mondes/${w.vue}_${Q.vue}.webp`, { srgb: true, rep: false, flip: true }), Promise.all(noms.flatMap(n => [charge1(n + '_c', { srgb: true }), charge1(n + '_n'), n === 'tapis' ? 0 : charge1(n + '_r')])), ...lum]);
-  const LM = { a: { A: lms[0], B: lms[1], kA: ech.aA * w.gain[0], kB: ech.aB * w.gain[1] }, b: { A: lms[2], B: lms[3], kA: ech.bA * w.gain[0], kB: ech.bB * w.gain[1] } }; for (const l of lms) { l.channel = 1; l.anisotropy = 4; }
+  const LM = { a: { A: lms[0], B: lms[1], kA: ech.aA * w.gain[0], kB: ech.aB * w.gain[1] }, b: { A: lms[2], B: lms[3], kA: ech.bA * w.gain[0], kB: ech.bB * w.gain[1] } }; for (const l of lms) { l.channel = 1; l.anisotropy = 4; TEXTURES.delete(l); }
   const mats = [], halos = [], ecrans = {}; let verre;
   const objs = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => o.isMesh && objs.push(o));
   for (const o of objs) {
@@ -110,12 +116,12 @@ export async function chargerMonde(nom, renderer, suivi) {
       const [t, col, r, me, rel] = d; m = new THREE.MeshStandardMaterial({ color: Array.isArray(col) ? new THREE.Color(...col) : col, roughness: r, metalness: me });
       if (t) { m.map = await charge1(t + '_c'); m.normalMap = await charge1(t + '_n'); m.normalScale.setScalar(rel); if (t !== 'tapis') { m.roughnessMap = await charge1(t + '_r'); if (t === 'panneau' || t === 'brosse') m.metalnessMap = m.roughnessMap; } }
       if (n === 'plafond' ) m.normalScale.setScalar(.6);
-    } else { m = o.material.clone(); m = new THREE.MeshStandardMaterial({ color: m.color, map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, roughness: m.roughness ?? .7, metalness: m.metalness ?? 0, alphaTest: m.alphaTest || (m.transparent ? .4 : 0), side: m.side }); for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) { m[k].channel = 0; m[k].anisotropy = Q.aniso; } }
-    m.name = n; m.lightMap = lm.A; patch(m, lm, w); o.material = m; mats.push(m); o.matrixAutoUpdate = false;
+    } else { m = o.material.clone(); m = new THREE.MeshStandardMaterial({ color: m.color, map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, roughness: m.roughness ?? .7, metalness: m.metalness ?? 0, alphaTest: m.alphaTest || (m.transparent ? .4 : 0), side: m.side }); for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) { m[k].channel = 0; m[k].anisotropy = etat.g.biais; TEXTURES.add(m[k]); } }
+    m.name = n; m.lightMap = lm.A; m.userData.relief = m.normalMap; if (!etat.g.relief) m.normalMap = null; m.defines.REFLETS = etat.g.reflets; patch(m, lm, w); o.material = m; mats.push(m); o.matrixAutoUpdate = false;
   }
   g.add(gltf.scene);
   // panorama
-  const ciel = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 32, PI, PI, PI / 4, PI / 2), new THREE.MeshBasicMaterial({ map: vue, toneMapped: false, color: new THREE.Color().setScalar(w.vueExpo), side: THREE.DoubleSide })); ciel.rotation.y = 0; ciel.position.y = 1.4; g.add(ciel);
+  const ciel = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 32, PI, PI, PI / 4, PI / 2), new THREE.MeshBasicMaterial({ map: vue, toneMapped: false, color: new THREE.Color().setScalar(w.vueExpo), side: THREE.DoubleSide })); ciel.renderOrder = 1; ciel.position.y = 1.4; g.add(ciel);
   { // uv explicites : -90..90 deg en longitude, -45..45 en latitude, centre vers -z
     const p = ciel.geometry.attributes.position, uv = ciel.geometry.attributes.uv; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); uv.setXY(i, Math.atan2(v.x, -v.z) / PI + .5, Math.asin(v.y) / (PI / 2) + .5); } }
   // pluie dehors
@@ -137,13 +143,21 @@ export async function chargerMonde(nom, renderer, suivi) {
     const tr = new THREE.Points(gg, new THREE.PointsMaterial({ size: .55, map: halo(64), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); tr.frustumCulled = false; g.add(tr);
     maj.push((dt, t) => { for (let i = 0; i < N; i++) { const l = i % 6, s = l % 2 ? 1 : -1, x = (((R(i) * 90 + s * t * (2 + l * .5)) % 90) + 90) % 90 - 45; gp[i * 3] = x; gp[i * 3 + 1] = -13 + l * 3.6 + R(i + 9) * .5 + x * (.03 * (l - 2)); gp[i * 3 + 2] = -38 - l * 2; } gg.attributes.position.needsUpdate = true; });
   }
-  w.groupe = g; w.mats = mats; w.ecrans = ecrans; w.maj = maj; w.verre = verre;
+  w.groupe = g; w.mats = mats; w.ecrans = ecrans; w.maj = maj; w.verre = verre; reglerMonde(w);
   return cache[nom] = w;
 }
 export function reflets(w, renderer, scene) { // reflets de la piece, calcules une fois
   const rt = new THREE.WebGLCubeRenderTarget(Q.env, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cam = new THREE.CubeCamera(.05, 100, rt); cam.position.copy(w.centre);
   const s = new THREE.Scene(); s.background = new THREE.Color(w.fond); const parent = w.groupe.parent, vu = w.groupe.visible, tm = renderer.toneMapping, xr = renderer.xr.enabled; w.groupe.visible = true; s.add(w.groupe); renderer.toneMapping = THREE.NoToneMapping; renderer.xr.enabled = false; if (w.verre) w.verre.visible = false;
-  cam.update(renderer, s); const pm = new THREE.PMREMGenerator(renderer), e = pm.fromCubemap(rt.texture).texture; if (w.verre) { w.verre.visible = true; w.verre.material.uniforms.env.value = rt.texture; }
-  renderer.toneMapping = tm; renderer.xr.enabled = xr; (parent || scene).add(w.groupe); w.groupe.visible = vu; w.env = e; for (const m of w.mats) { m.envMap = e; m.envMapIntensity = 1; m.needsUpdate = true; } pm.dispose(); return e;
+  cam.update(renderer, s); const pm = new THREE.PMREMGenerator(renderer), e = pm.fromCubemap(rt.texture).texture; if (w.verre) { w.verre.visible = etat.g.vitre > 0; w.verre.material.uniforms.env.value = rt.texture; }
+  renderer.toneMapping = tm; renderer.xr.enabled = xr; (parent || scene).add(w.groupe); w.groupe.visible = vu; w.env = e; w.cube.value = rt.texture; for (const m of w.mats) { m.envMap = e; m.envMapIntensity = 1; m.needsUpdate = true; } pm.dispose(); return e;
 }
 export function majMonde(w, dt, t) { U.t.value = t; U.uA.value = amorti(U.uA.value, etat.lampes, 4, dt); U.pluie.value = amorti(U.pluie.value, etat.pluie, 3, dt); for (const f of w.maj) f(dt, t); if (w.halos) w.halos.material.opacity = .55 * Math.min(1, etat.lampes); }
+
+export function reglerMonde(w) { // applique les reglages graphiques ; rend vrai si des matieres sont a recalculer
+  const g = etat.g; let neuf = false; for (const m of w.mats) { const n = g.relief ? m.userData.relief : null; if (m.defines.REFLETS === g.reflets && m.normalMap === n) continue; m.defines.REFLETS = g.reflets; m.normalMap = n; m.needsUpdate = neuf = true; }
+  if (w.verre) { w.verre.visible = g.vitre > 0; const d = w.verre.material.defines, l = g.vitre < 2; if (!!d.LEGER !== l) { if (l) d.LEGER = 1; else delete d.LEGER; w.verre.material.needsUpdate = neuf = true; } } if (w.pluie) w.pluie.visible = g.vitre > 0; return neuf;
+}
+export function reglerBiais(renderer) { // netteté des matieres vues de biais, sans renvoyer les images au casque
+  const gl = renderer.getContext(), x = gl.getExtension('EXT_texture_filter_anisotropic'), n = Math.min(etat.g.biais, renderer.capabilities.getMaxAnisotropy()); for (const t of TEXTURES) { t.anisotropy = n; const w = renderer.properties.get(t).__webglTexture; if (!x || !w) continue; renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, w); gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, n); } renderer.state.unbindTexture();
+}
