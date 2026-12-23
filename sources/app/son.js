@@ -20,7 +20,12 @@ const bip = (f, d = .12, v = .12, type = 'sine', dest = M.fx, t = ctx.currentTim
 export const fx = {
   survol: () => ctx && bip(1900, .03, .012), clic: () => ctx && bip(760, .07, .07, 'triangle', M.fx, ctx.currentTime, 980), prise: () => ctx && bip(330, .09, .09, 'triangle', M.fx, ctx.currentTime, 520), pose: () => ctx && bip(480, .1, .08, 'triangle', M.fx, ctx.currentTime, 260), clac: () => ctx && (bip(1400, .04, .07, 'square'), bip(180, .09, .1)),
   fin: () => { if (!ctx) return; [523, 659, 784, 1047].forEach((f, i) => bip(f, 1.6, .12, 'sine', M.fx, ctx.currentTime + i * .22)); }, ecoute: () => ctx && (bip(620, .1, .07), bip(930, .14, .07, 'sine', M.fx, ctx.currentTime + .09)),
-  cri: () => { if (!ctx) return; const t = ctx.currentTime, b = 720 + Math.random() * 180; bip(b, .11, .08, 'triangle', M.fx, t, b * 1.5); bip(b * 1.35, .16, .07, 'triangle', M.fx, t + .12, b * 1.1); },
+  cri: l => { if (!ctx) return; const t = ctx.currentTime, r = Math.random(); // une petite voix par look
+    if (l === 'nova') { const b = 620 + r * 260; [1, 1.5, 1.26, 1.9].slice(0, 2 + (r * 3 | 0)).forEach((k, i) => bip(b * k, .085, .055, 'square', M.fx, t + i * .085, b * k * (i % 2 ? .82 : 1.22))); return; }
+    if (l === 'braise') { const b = 430 + r * 90; for (let i = 0; i < 5; i++) bip(b * (1 + i * .05), .05, .06, 'triangle', M.fx, t + i * .045, b * (1.16 + i * .05)); bip(b * 1.5, .20, .06, 'triangle', M.fx, t + .24, b * 1.05); return; }
+    const b = 690 + r * 170; bip(b, .10, .08, 'triangle', M.fx, t, b * 1.55); bip(b * 1.4, .17, .07, 'triangle', M.fx, t + .12, b * 1.08); },
+  boop: l => { if (!ctx) return; const t = ctx.currentTime, b = l === 'nova' ? 1200 : l === 'braise' ? 760 : 1020; bip(b, .07, .08, l === 'nova' ? 'square' : 'sine', M.fx, t, b * 1.7); bip(b * 1.5, .10, .06, 'sine', M.fx, t + .08, b * 2.1); },
+  pouf: k => { if (!ctx) return; const t = ctx.currentTime; bip(150, .13, .10 + .14 * k, 'sine', M.fx, t, 62); bip(420, .03, .03 + .04 * k, 'triangle', M.fx, t, 180); },
 };
 let rr; export function ronron(k) { if (!ctx) return; if (!rr) { const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), f = ctx.createBiquadFilter(); rr = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 54; f.type = 'lowpass'; f.frequency.value = 260; l.frequency.value = 23; lg.gain.value = .5; const am = ctx.createGain(); am.gain.value = .5; l.connect(lg).connect(am.gain); rr.gain.value = 0; o.connect(f).connect(am).connect(rr).connect(M.fx); o.start(); l.start(); } vers(rr, .22 * k, .5); }
 // petite musique d'ambiance generative

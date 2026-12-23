@@ -64,6 +64,11 @@ vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
 `;
+export function ombreDouce(taille = 128) { // ombre de contact : pleine sous l'objet, fondue autour
+  const c = document.createElement('canvas'); c.width = c.height = taille; const g = c.getContext('2d'), r = g.createRadialGradient(taille/2, taille/2, 0, taille/2, taille/2, taille/2);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.5, 'rgba(255,255,255,1)'); r.addColorStop(.64, 'rgba(255,255,255,.55)'); r.addColorStop(.8, 'rgba(255,255,255,.17)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, taille, taille); return new THREE.CanvasTexture(c);
+}
 export function halo(taille = 128) {
   const c = document.createElement('canvas'); c.width = c.height = taille; const g = c.getContext('2d'), r = g.createRadialGradient(taille/2, taille/2, 0, taille/2, taille/2, taille/2);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.12, 'rgba(255,255,255,.55)'); r.addColorStop(.4, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)');

@@ -22,7 +22,14 @@ Dans le casque : panneau de gauche, onglet **Graphismes**. Les mêmes réglages 
 - **Plateau** : fais-le tourner par son bord, du bout du doigt, en pinçant, ou avec le rayon. Il garde son élan. Bouton « Tourner » pour qu'il tourne tout seul.
 
 ## Zeus
-Onglet **Modèle** : trois looks sur le même squelette (Mochi, Braise, Nova), cinq poses (À l'affût, Jouer, Debout, Assis, Dressé), habillé, transparent ou squelette. Tu peux aussi le dire à JARVIS : « Zeus, assis », « mets Braise », « tourne ». Les poses n'utilisent que les 8 moteurs de pattes prévus. Les pieds restent à plat grâce à une cheville souple, à prévoir sur le vrai robot. Les yeux des looks sont dessinés sur la coque ; les yeux motorisés restent dans le squelette.
+Onglet **Modèle**, ou sur la page avant d'entrer :
+- **Trois looks** sur le même squelette (Mochi, Braise, Nova), cinq couleurs par look.
+- **Six poses** : À l'affût, Jouer, Debout, Assis, Couché, Dressé.
+- **Habillé, transparent ou squelette.** Le squelette ne change jamais, seul l'extérieur change.
+
+Il te suit des yeux. Touche son nez, soulève-le, repose-le ailleurs ou lâche-le de haut : il réagit. Si tu ne fais rien pendant un moment, il s'endort ; touche-le pour le réveiller. Tu peux aussi parler à JARVIS : « Zeus, assis », « couche-toi », « mets Braise », « tourne ».
+
+Les poses n'utilisent que les 8 moteurs de pattes prévus. Les pieds restent à plat grâce à une cheville souple, à prévoir sur le vrai robot. Les yeux des looks sont dessinés sur la coque ; les yeux motorisés restent dans le squelette.
 
 ## Link met trop longtemps à ouvrir la VR
 Avec Link, Chrome et Edge peuvent mettre 1 à 2 minutes. Le logo qui tourne dans le casque est normal : garde le casque et ne ferme rien. Pour éviter l'attente :

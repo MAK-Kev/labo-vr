@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { Q, etat, tex, TEXTURES, BRUIT, halo, amorti, KL } from './base.js';
+import { Q, etat, tex, TEXTURES, BRUIT, halo, ombreDouce, amorti, KL } from './base.js';
 const PI = Math.PI;
 export const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(KL);
 // nom -> [texture, teinte, rugosite, metal, relief]
@@ -18,9 +18,9 @@ const MAT = {
 const LUM = { neon_cyan: ['#27e6ff', 2.2, .024], neon_magenta: ['#ff3aa8', 2.4, .026], neon_ambre: ['#ffab3d', 2.2, .022], led_verte: ['#3dffa5', 2.2, .008], led_blanche: ['#fff1da', 3.2, .02], ampoule: ['#ffcf8a', 3.4, 0], braise: ['#ff5a1e', 2.2, .006], flamme_bougie: ['#ffd08a', 3.4, 0], abatjour: ['#ffc27d', .95, 0], holo: ['#27e6ff', 1, 0] };
 export const MONDES = {
   atelier: { nom: 'Atelier cyberpunk', tex: ['beton', 'bois', 'brosse', 'panneau', 'tissu'], boite: [[-3.7, 0, -3.4], [3.7, 3.15, 2.7]], gain: [2.6, 2.0], fenetre: [0, 1.79, -3.6, 6.2, 1.86], vue: 'ville', vueExpo: 1.05, dir: [0, .6, -.8], fond: '#120b24', expo: 1.25, table: [0, .785, -1.2], accent: '#27e6ff', accent2: '#ff3aa8', lampe: '#ffe9cf',
-    places: { 'Plan de travail': [0, 0, 0], 'Fenêtre': [-1.3, -2.3, 0], 'Grand écran': [1.7, -.9, -90], 'Bras robot': [-1.5, -1.6, 35] } },
-  chalet: { nom: 'Chalet de nuit', tex: ['bois', 'brosse', 'laine', 'pierre', 'tapis', 'tissu'], boite: [[-3.4, 0, -3.3], [3.4, 3.6, 2.8]], gain: [2.9, 2.3], fenetre: [1.55, 1.41, -3.4, 2.8, 1.58], vue: 'vallee', vueExpo: .95, dir: [-.4, .5, -.7], fond: '#0a1220', expo: 1.3, table: [0, .76, -1.15], accent: '#ffb765', accent2: '#ff8a5c', lampe: '#ffc98f',
-    places: { 'Bureau': [0, 0, 0], 'Coin du feu': [-1.5, -1.75, 0], 'Canapé': [-2.1, .75, -78], 'Fenêtre': [1.55, -2.15, 0] } },
+    places: { 'Plan de travail': [0, -.46, 0], 'Fenêtre': [-1.3, -2.3, 0], 'Grand écran': [1.7, -.9, -90], 'Bras robot': [-1.5, -1.6, 35] } },
+  chalet: { nom: 'Chalet de nuit', tex: ['bois', 'brosse', 'laine', 'pierre', 'tapis', 'tissu'], boite: [[-3.4, 0, -3.3], [3.4, 3.6, 2.8]], gain: [2.9, 2.3], fenetre: [1.55, 1.41, -3.4, 2.8, 1.58], vue: 'vallee', vueExpo: .95, dir: [-.4, .5, -.7], fond: '#0a1220', expo: 1.3, table: [0, .7155, -1.15], accent: '#ffb765', accent2: '#ff8a5c', lampe: '#ffc98f',
+    places: { 'Bureau': [0, -.42, 0], 'Coin du feu': [-1.5, -1.75, 0], 'Canapé': [-2.1, .75, -78], 'Fenêtre': [1.55, -2.15, 0] } },
 };
 const T = {};
 const charge1 = async (n, o) => T[n] ??= tex(`tex/${n}.webp`, o);
@@ -37,6 +37,9 @@ function patch(m, lm, w) {
       .replace('#include <lights_fragment_begin>', debut)
       .replace('#include <lights_fragment_maps>', `
         vec3 lA=texture2D(lightMap,vLightMapUv).rgb*uA*${(lm.kA * PI).toFixed(3)},lB=texture2D(lmB,vLightMapUv).rgb*uB*${(lm.kB * PI).toFixed(3)};
+        #ifdef FIXE // petits objets decoupes en miettes dans la carte de lumiere : lumiere douce calculee
+          { float nl=.58+.42*dot(normal,(viewMatrix*vec4(uDir,0.)).xyz);lA=FIXE*uA*nl;lB=FIXE_B*uB*(.6+.4*normal.y); }
+        #endif
         float rel=1.; 
         #ifdef USE_NORMALMAP_TANGENTSPACE
           rel=clamp(1.+1.15*dot(normal-nonPerturbedNormal,(viewMatrix*vec4(uDir,0.)).xyz),.35,1.7);
@@ -117,7 +120,7 @@ export async function chargerMonde(nom, renderer, suivi) {
       if (t) { m.map = await charge1(t + '_c'); m.normalMap = await charge1(t + '_n'); m.normalScale.setScalar(rel); if (t !== 'tapis') { m.roughnessMap = await charge1(t + '_r'); if (t === 'panneau' || t === 'brosse') m.metalnessMap = m.roughnessMap; } }
       if (n === 'plafond' ) m.normalScale.setScalar(.6);
     } else { m = o.material.clone(); m = new THREE.MeshStandardMaterial({ color: m.color, map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, roughness: m.roughness ?? .7, metalness: m.metalness ?? 0, alphaTest: m.alphaTest || (m.transparent ? .4 : 0), side: m.side }); for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) { m[k].channel = 0; m[k].anisotropy = etat.g.biais; TEXTURES.add(m[k]); } }
-    m.name = n; m.lightMap = lm.A; m.userData.relief = m.normalMap; if (!etat.g.relief) m.normalMap = null; m.defines.REFLETS = etat.g.reflets; patch(m, lm, w); o.material = m; mats.push(m); o.matrixAutoUpdate = false;
+    m.name = n; m.lightMap = lm.A; m.userData.relief = m.normalMap; if (!etat.g.relief) m.normalMap = null; m.defines.REFLETS = etat.g.reflets; const F = /^tea_/.test(n) ? ['vec3(1.75,1.28,.80)', 'vec3(.30,.13,.05)'] : nom === 'chalet' && /^(Brown|Frame|Frame_Fabric|Fringe|Paisley|Striped)$/.test(n) ? ['vec3(.62,.38,.20)', 'vec3(.42,.16,.05)'] : null; if (F) { m.defines.FIXE = F[0]; m.defines.FIXE_B = F[1]; } patch(m, lm, w); o.material = m; mats.push(m); o.matrixAutoUpdate = false;
   }
   g.add(gltf.scene);
   // panorama
@@ -135,6 +138,7 @@ export async function chargerMonde(nom, renderer, suivi) {
     const N = 26, eg = new THREE.BufferGeometry(), ep = new Float32Array(N * 3); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); const es = [...Array(N)].map((_, i) => i * .61); const et = new THREE.Points(eg, new THREE.PointsMaterial({ color: new THREE.Color(3, 1.1, .3), size: .009, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: halo(32) })); et.frustumCulled = false; g.add(et);
     maj.push((dt, t) => { for (let i = 0; i < N; i++) { const k = (t * .33 * (1 + (i % 5) * .15) + es[i]) % 1; ep[i * 3] = -1.5 + Math.sin(i * 12.9) * .2 + Math.sin(t * 3 + i) * .03 * k; ep[i * 3 + 1] = .3 + k * .8; ep[i * 3 + 2] = -3.08 + Math.cos(i * 7.7) * .06 + k * .05; } eg.attributes.position.needsUpdate = true; });
     const vap = new THREE.Mesh(new THREE.PlaneGeometry(.1, .2).translate(0, .1, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: U.t }, vertexShader: 'varying vec2 u;void main(){u=uv;vec3 c=(modelMatrix*vec4(0,0,0,1)).xyz;vec3 d=normalize(vec3(cameraPosition.x-c.x,0.,cameraPosition.z-c.z));vec3 r=vec3(d.z,0.,-d.x);gl_Position=projectionMatrix*viewMatrix*vec4(c+r*position.x+vec3(0,position.y,0),1.);}', fragmentShader: `varying vec2 u;uniform float t;${BRUIT} void main(){vec2 p=u;p.x+=(fbm(vec2(p.y*3.-t*.5,1.))-.5)*.7*p.y;float n=fbm(vec2(p.x*7.,p.y*4.-t*.55));float a=smoothstep(.34,.0,abs(p.x-.5))*smoothstep(.38,.8,n)*smoothstep(0.,.2,p.y)*smoothstep(1.,.35,p.y);gl_FragColor=vec4(vec3(1.,.93,.85),a*.30);}` })); vap.position.set(.62, .81, -1.05); vap.renderOrder = 6; g.add(vap);
+    { const the = new THREE.Mesh(new THREE.CircleGeometry(.0385, 40).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#6b2f0c', roughness: .08 })); the.position.set(.62, .7995, -1.05); const om = new THREE.Mesh(new THREE.PlaneGeometry(.25, .25).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: ombreDouce(), color: '#000', transparent: true, opacity: .62, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); om.material.blending = THREE.NormalBlending; om.position.set(.628, .7516, -1.044); om.renderOrder = 2; g.add(the, om); }
     maj.push((dt, t) => { U.uB.value = etat.ambiance * (1 + .10 * Math.sin(t * 9.1) * Math.sin(t * 3.7) + .09 * Math.sin(t * 17.3 + 2) + .06 * Math.sin(t * 5.1)); });
   } else {
     maj.push((dt, t) => { U.uB.value = etat.ambiance; });
