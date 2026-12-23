@@ -33,7 +33,7 @@ export const REGLAGES = [
   { k: 'compteur', nom: 'Afficher le compteur', page: 1, choix: [[false, 'Non'], [true, 'Oui']], libre: true, aide: 'Montre les images par seconde au-dessus du menu.' },
 ].filter(r => SEUL || !r.seul);
 export const DEPART = SEUL ? 'beau' : 'beau';
-export const etat = Object.assign({ monde: 'atelier', son: .6, musique: .25, pluie: .7, lampes: 1, ambiance: 1, hauteur: 0, vivant: true, minuterie: 25, jarvis: true, pose: 'jeu', occlusion: false, ancre: null, g: null },
+export const etat = Object.assign({ monde: 'atelier', son: .6, musique: .25, pluie: .7, lampes: 1, ambiance: 1, hauteur: 0, vivant: true, minuterie: 25, jarvis: true, pose: 'jeu', look: 'mochi', occlusion: false, ancre: null, g: null },
   (() => { try { return JSON.parse(localStorage.getItem('av-etat') || '{}'); } catch { return {}; } })());
 for (const k of ['qualite', 'couches', 'hz']) delete etat[k]; // reglages des versions precedentes
 const base0 = { mode: DEPART, hz: 72, auto: true, textes: true, compteur: false }, valide = p => { const { nom, ...o } = PRESETS[p]; return o; };
